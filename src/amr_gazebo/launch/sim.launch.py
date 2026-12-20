@@ -8,7 +8,7 @@ from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunch
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, LaunchConfiguration
+from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -16,7 +16,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 def generate_launch_description():
     share = get_package_share_directory('amr_gazebo')
     model = os.path.join(share, 'urdf', 'amr_sim.urdf.xacro')
-    world = os.path.join(share, 'worlds', 'empty.sdf')
+    world = PathJoinSubstitution([share, 'worlds', [LaunchConfiguration('world'), '.sdf']])
     controllers = os.path.join(share, 'config', 'controllers.yaml')
     description = ParameterValue(Command(['xacro ', model]), value_type=str)
 
@@ -24,7 +24,7 @@ def generate_launch_description():
     server = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(
             get_package_share_directory('ros_gz_sim'), 'launch', 'gz_sim.launch.py')),
-        launch_arguments={'gz_args': f'-s -r --headless-rendering -v1 {world}',
+        launch_arguments={'gz_args': ['-s -r --headless-rendering -v1 ', world],
                           'on_exit_shutdown': 'true'}.items())
     window = ExecuteProcess(cmd=['gz', 'sim', '-g', '-v1'],
                             condition=IfCondition(LaunchConfiguration('gui')))
@@ -57,6 +57,8 @@ def generate_launch_description():
                 condition=IfCondition(LaunchConfiguration('rviz')))
 
     return LaunchDescription([
+        DeclareLaunchArgument('world', default_value='warehouse',
+                              description='World to load: warehouse or empty'),
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo window'),
         DeclareLaunchArgument('rviz', default_value='true', description='Open the RViz window'),
         server, window, bridge, state_publisher, spawn,
