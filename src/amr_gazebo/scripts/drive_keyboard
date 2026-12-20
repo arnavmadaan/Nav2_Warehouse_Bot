@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Keyboard driving. use_sim_time matters: without it the robot never sees
+# commands expire, and keeps rolling after you release the key.
+exec ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args \
+  -p stamped:=true -p use_sim_time:=true -p speed:=0.4 -p turn:=1.0

@@ -1,0 +1,133 @@
+<?xml version="1.0"?>
+<!-- Units: metres, kilograms, radians. Axes: x = forward, y = left, z = up. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="warehouse_amr">
+
+  <!-- 1. SIZES. The look comes from design/build_robot.py; keep the two in step.
+       "_x" and "_z" are box centres: x from the wheel axle, z from the floor. -->
+  <xacro:property name="wheel_radius"     value="0.08"/>
+  <xacro:property name="wheel_width"      value="0.04"/>
+  <xacro:property name="wheel_mass"       value="0.5"/>
+  <xacro:property name="wheel_separation" value="0.40"/>  <!-- left wheel centre to right wheel centre -->
+
+  <xacro:property name="body_mass" value="22.0"/>
+  <xacro:property name="body_x"    value="0.12"/>  <!-- battery sits low and forward, -->
+  <xacro:property name="body_z"    value="0.11"/>  <!-- to balance a load on the forks -->
+
+  <xacro:property name="caster_radius" value="0.025"/>
+  <xacro:property name="caster_x"      value="0.28"/>
+
+  <xacro:property name="fork_mass" value="2.0"/>
+  <xacro:property name="fork_x"    value="-0.202"/>
+
+  <xacro:property name="meshes" value="file://$(find amr_description)/meshes"/>
+  <material name="steel"><color rgba="0.20 0.20 0.22 1"/></material>
+
+  <!-- Simple box the physics uses in place of the detailed mesh. -->
+  <xacro:macro name="solid_box" params="x z size y:=0 above:=${wheel_radius}">
+    <collision>
+      <origin xyz="${x} ${y} ${z - above}"/>
+      <geometry><box size="${size}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <xacro:macro name="box_weight" params="mass x z l w h above:=${wheel_radius}">
+    <inertial>
+      <origin xyz="${x} 0 ${z - above}"/>
+      <mass value="${mass}"/>
+      <inertia ixy="0" ixz="0" iyz="0"
+               ixx="${mass/12 * (w**2 + h**2)}"
+               iyy="${mass/12 * (l**2 + h**2)}"
+               izz="${mass/12 * (l**2 + w**2)}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- 2. BODY: base_footprint is the point on the floor under the axle. -->
+  <link name="base_footprint"/>
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_radius}"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <geometry><mesh filename="${meshes}/body.glb"/></geometry>
+    </visual>
+    <xacro:solid_box x="0.10"   z="0.11"  size="0.50 0.45 0.14"/>   <!-- lower body and bumper -->
+    <xacro:solid_box x="-0.03"  z="0.262" size="0.24 0.40 0.165"/>  <!-- raised back -->
+    <xacro:solid_box x="-0.175" z="0.33"  size="0.04 0.19 0.54"/>   <!-- mast and camera -->
+    <xacro:box_weight mass="${body_mass}" x="${body_x}" z="${body_z}" l="0.50" w="0.45" h="0.20"/>
+  </link>
+
+  <!-- 3. WHEELS: written once, used twice. side = 1 is left, -1 is right. -->
+  <xacro:macro name="wheel" params="name side">
+    <link name="${name}_wheel_link">
+      <visual>
+        <origin rpy="${pi/2} 0 0"/>  <!-- undo the joint's roll: the mesh is already upright -->
+        <geometry><mesh filename="${meshes}/${name}_wheel.glb"/></geometry>
+      </visual>
+      <!-- Thinner than it looks, so the wheel touches the floor at its centre.
+           At full width it rolled on its inner edge and turns came out about 10% wrong. -->
+      <collision>
+        <geometry><cylinder radius="${wheel_radius}" length="0.004"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="${wheel_mass}"/>
+        <inertia ixy="0" ixz="0" iyz="0"
+                 ixx="${wheel_mass/12 * (3*wheel_radius**2 + wheel_width**2)}"
+                 iyy="${wheel_mass/12 * (3*wheel_radius**2 + wheel_width**2)}"
+                 izz="${wheel_mass/2 * wheel_radius**2}"/>
+      </inertial>
+    </link>
+    <!-- "continuous" = spins forever. The -90 degree roll lays the cylinder on its side. -->
+    <joint name="${name}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}_wheel_link"/>
+      <origin xyz="0 ${side * wheel_separation/2} 0" rpy="${-pi/2} 0 0"/>
+      <axis xyz="0 0 1"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:wheel name="left"  side="1"/>
+  <xacro:wheel name="right" side="-1"/>
+
+  <!-- 4. CASTER: a small ball at the front so the robot doesn't tip over. -->
+  <link name="caster_link">
+    <visual>
+      <geometry><sphere radius="${caster_radius}"/></geometry>
+      <material name="steel"/>
+    </visual>
+    <collision>
+      <geometry><sphere radius="${caster_radius}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="0.1"/>
+      <inertia ixy="0" ixz="0" iyz="0"
+               ixx="${0.4 * 0.1 * caster_radius**2}"
+               iyy="${0.4 * 0.1 * caster_radius**2}"
+               izz="${0.4 * 0.1 * caster_radius**2}"/>
+    </inertial>
+  </link>
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_link"/>
+    <origin xyz="${caster_x} 0 ${caster_radius - wheel_radius}"/>
+  </joint>
+
+  <!-- 5. FORKS: fixed for now. Changing this joint to "prismatic" will let them lift. -->
+  <link name="fork_link">
+    <visual>
+      <geometry><mesh filename="${meshes}/forks.glb"/></geometry>
+    </visual>
+    <xacro:solid_box x="0" z="0.075" above="0" size="0.014 0.235 0.085"/>
+    <xacro:solid_box x="-0.149" y="0.085"  z="0.023" above="0" size="0.29 0.048 0.014"/>
+    <xacro:solid_box x="-0.149" y="-0.085" z="0.023" above="0" size="0.29 0.048 0.014"/>
+    <xacro:box_weight mass="${fork_mass}" x="-0.08" z="0.04" above="0" l="0.29" w="0.22" h="0.04"/>
+  </link>
+  <joint name="fork_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="fork_link"/>
+    <origin xyz="${fork_x} 0 ${-wheel_radius}"/>
+  </joint>
+</robot>
