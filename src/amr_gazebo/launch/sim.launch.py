@@ -29,9 +29,11 @@ def generate_launch_description():
     window = ExecuteProcess(cmd=['gz', 'sim', '-g', '-v1'],
                             condition=IfCondition(LaunchConfiguration('gui')))
 
-    # 2. Share Gazebo's clock with ROS.
+    # 2. Share Gazebo's clock and sensor readings with ROS.
     bridge = Node(package='ros_gz_bridge', executable='parameter_bridge',
-                  arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'])
+                  arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+                             '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
+                             '/imu@sensor_msgs/msg/Imu[gz.msgs.IMU'])
 
     # 3. Publish the robot model, then drop the robot into the world.
     state_publisher = Node(package='robot_state_publisher', executable='robot_state_publisher',
@@ -48,9 +50,17 @@ def generate_launch_description():
                             '-r /diff_drive_controller/cmd_vel:=/cmd_vel '
                             '-r /diff_drive_controller/odom:=/odom'])
 
+    # 5. RViz: what the robot itself knows, next to Gazebo's "real" world.
+    rviz = Node(package='rviz2', executable='rviz2',
+                arguments=['-d', os.path.join(share, 'rviz', 'sim.rviz')],
+                parameters=[{'use_sim_time': True}],
+                condition=IfCondition(LaunchConfiguration('rviz')))
+
     return LaunchDescription([
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo window'),
+        DeclareLaunchArgument('rviz', default_value='true', description='Open the RViz window'),
         server, window, bridge, state_publisher, spawn,
         RegisterEventHandler(OnProcessExit(target_action=spawn, on_exit=[joint_states])),
         RegisterEventHandler(OnProcessExit(target_action=joint_states, on_exit=[drive])),
+        RegisterEventHandler(OnProcessExit(target_action=drive, on_exit=[rviz])),
     ])

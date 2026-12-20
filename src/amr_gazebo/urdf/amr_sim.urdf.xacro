@@ -33,4 +33,46 @@
     <mu1>0.01</mu1>
     <mu2>0.01</mu2>
   </gazebo>
+
+  <!-- 4. LASER: one flat slice, 10 times a second. The robot's own body blocks
+       the view behind, so it only scans lidar_view degrees, centred on the front. -->
+  <xacro:property name="lidar_view" value="236"/>  <!-- measured: the body starts at 240 -->
+  <xacro:property name="half_view" value="${radians(lidar_view) / 2}"/>
+  <gazebo reference="lidar_link">
+    <sensor name="lidar" type="gpu_lidar">
+      <topic>scan</topic>
+      <gz_frame_id>lidar_link</gz_frame_id>
+      <update_rate>10</update_rate>
+      <always_on>true</always_on>
+      <lidar>
+        <scan><horizontal>
+          <samples>${2 * lidar_view + 1}</samples>  <!-- one reading every half degree -->
+          <min_angle>${-half_view}</min_angle>
+          <max_angle>${half_view}</max_angle>
+        </horizontal></scan>
+        <range><min>0.06</min><max>12.0</max></range>
+        <noise><type>gaussian</type><mean>0</mean><stddev>0.01</stddev></noise>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <!-- 5. MOTION SENSOR (IMU): turning speed and acceleration, with realistic noise. -->
+  <xacro:macro name="noise" params="stddev">
+    <xacro:property name="n" value="${stddev}"/>
+    <x><noise type="gaussian"><mean>0</mean><stddev>${n}</stddev></noise></x>
+    <y><noise type="gaussian"><mean>0</mean><stddev>${n}</stddev></noise></y>
+    <z><noise type="gaussian"><mean>0</mean><stddev>${n}</stddev></noise></z>
+  </xacro:macro>
+  <gazebo reference="imu_link">
+    <sensor name="imu" type="imu">
+      <topic>imu</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <update_rate>125</update_rate>
+      <always_on>true</always_on>
+      <imu>
+        <angular_velocity><xacro:noise stddev="0.002"/></angular_velocity>
+        <linear_acceleration><xacro:noise stddev="0.02"/></linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
 </robot>

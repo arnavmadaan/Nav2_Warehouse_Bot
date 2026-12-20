@@ -20,6 +20,9 @@
   <xacro:property name="fork_x"    value="-0.202"/>
 
   <xacro:property name="meshes" value="file://$(find amr_description)/meshes"/>
+  <xacro:property name="lidar_x" value="0.245"/>
+  <xacro:property name="lidar_z" value="0.195"/>  <!-- height of the laser's slice, from the floor -->
+
   <material name="steel"><color rgba="0.20 0.20 0.22 1"/></material>
 
   <!-- Simple box the physics uses in place of the detailed mesh. -->
@@ -129,5 +132,20 @@
     <parent link="base_link"/>
     <child link="fork_link"/>
     <origin xyz="${fork_x} 0 ${-wheel_radius}"/>
+  </joint>
+
+  <!-- 6. SENSOR POSITIONS: where the readings are measured from. The sensors
+       themselves are in amr_gazebo; their shapes are part of body.glb. -->
+  <link name="lidar_link"/>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="${lidar_x} 0 ${lidar_z - wheel_radius}"/>
+  </joint>
+
+  <link name="imu_link"/>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
   </joint>
 </robot>
