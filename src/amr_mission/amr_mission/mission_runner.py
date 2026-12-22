@@ -141,6 +141,8 @@ def main(argv=None):
     ap.add_argument('--retries', type=int, default=1)
     ap.add_argument('--check-labels', action='store_true',
                     help='at shelf stations, read the ArUco label with the mast camera')
+    ap.add_argument('--label-images', metavar='DIR',
+                    help='with --check-labels: save what the camera saw at each check')
     ap.add_argument('--clear-between', action='store_true',
                     help='clear the costmaps before each mission (forgets old obstacles)')
     ap.add_argument('--start', type=float, nargs=3, metavar=('X', 'Y', 'YAW_DEG'),
@@ -161,11 +163,11 @@ def main(argv=None):
     on_arrival = None
     if args.check_labels:
         from amr_mission.marker_check import MarkerCheck
-        checker = MarkerCheck(nav)
+        checker = MarkerCheck(nav, save_dir=args.label_images)
 
         def on_arrival(station):
             marker = stations[station].get('marker')
-            return (True, '') if marker is None else checker.check(marker)
+            return (True, '') if marker is None else checker.check(marker, station)
     runner = MissionRunner(nav, stations, args.timeout, args.retries, on_arrival)
     if args.start:
         x, y, yaw = args.start

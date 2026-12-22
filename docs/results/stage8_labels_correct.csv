@@ -1,0 +1,9 @@
+time,mission,stop,station,result,attempts,duration_s,distance_m,stop_error_cm,heading_error_deg,recoveries,note
+2026-12-22 17:10:39,restock_A,1,IN-1,SUCCEEDED,1,27.9,3.24,8.5,4.7,1,
+2026-12-22 17:10:55,restock_A,2,A-2S,SUCCEEDED,1,14.3,4.98,6.2,16.0,0,label 1 confirmed
+2026-12-22 17:11:11,restock_A,3,A-5S,SUCCEEDED,1,13.8,3.83,9.8,14.9,0,label 4 confirmed
+2026-12-22 17:11:44,restock_A,4,home,SUCCEEDED,1,25.5,10.41,6.4,-13.3,0,
+2026-12-22 17:12:04,cross_aisle,1,B-3S,SUCCEEDED,1,18.1,5.45,2.9,18.7,0,label 13 confirmed
+2026-12-22 17:12:31,cross_aisle,2,A-4S,SUCCEEDED,1,23.6,4.03,7.0,-13.2,1,label 3 confirmed
+2026-12-22 17:12:53,cross_aisle,3,C-4N,SUCCEEDED,1,19.8,3.0,7.4,-22.1,1,label 19 confirmed
+2026-12-22 17:13:28,cross_aisle,4,home,SUCCEEDED,1,31.9,6.72,6.2,4.5,1,

@@ -17,7 +17,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src/amr_mission'))
-from amr_mission.marker_check import MarkerCheck, image_to_gray  # noqa: E402
+from amr_mission.marker_check import MarkerCheck, image_to_bgr  # noqa: E402
 from sim_tools import teleport  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,8 +43,7 @@ def main():
         print(f"station={name} marker={s['marker']} seen={sorted(ids)} frames={n} "
               f"{'OK' if ok else 'FAIL'}", flush=True)
         if check.last_image is not None:
-            gray = image_to_gray(check.last_image)
-            img = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+            img = image_to_bgr(check.last_image)
             cv2.putText(img, f'{name}: expect {s["marker"]}, read {sorted(ids)}', (12, 30),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 200, 0) if ok else (0, 0, 255), 2)
             cv2.imwrite(str(out / f'{name}.jpg'), img)
