@@ -5,7 +5,9 @@
 //   plugins: [static_layer, obstacle_layer, blocked_aisle_layer, inflation_layer]
 // Each update it looks at the costs the layers below it produced. A lethal cell that is
 // free on the saved map is an unexpected obstacle; it goes into BlockedMemory. Then the
-// remembered cost (fading, below lethal) is painted onto the grid.
+// remembered cost is painted onto the grid: the blockage itself as lethal while the memory
+// is fresh, a fading below-lethal cost round it. A remembered spot the robot looks at and
+// sees empty a few times is forgotten.
 #ifndef AMR_COSTMAP_PLUGINS__BLOCKED_AISLE_LAYER_HPP_
 #define AMR_COSTMAP_PLUGINS__BLOCKED_AISLE_LAYER_HPP_
 
@@ -41,6 +43,7 @@ public:
 
 private:
   bool freeOnSavedMap(double x, double y) const;
+  bool inClearView(double x, double y) const;   // close, in front of the laser, no rack between
   void onMap(nav_msgs::msg::OccupancyGrid::ConstSharedPtr map);
 
   std::unique_ptr<BlockedMemory> memory_;
@@ -50,6 +53,9 @@ private:
   mutable std::mutex mutex_;
   double now_ = 0.0;
   double map_margin_ = 0.2;   // metres of clear saved map needed round a new obstacle
+  double clear_range_ = 3.0;  // metres: how close a remembered spot must be to be "seen free"
+  double clear_fov_ = 1.9;    // radians either side of straight ahead (laser sees 2.06)
+  double robot_x_ = 0, robot_y_ = 0, robot_yaw_ = 0;
   // Area painted last time: repainted once more so faded memory is wiped off the grid.
   double last_min_x_ = 0, last_min_y_ = 0, last_max_x_ = 0, last_max_y_ = 0;
   bool painted_ = false;

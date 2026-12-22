@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <utility>
+#include <vector>
 
 #include "nav2_costmap_2d/cost_values.hpp"
 #include "pluginlib/class_list_macros.hpp"
@@ -26,6 +28,10 @@ void BlockedAisleLayer::onInitialize()
   declareParameter("min_hits", rclcpp::ParameterValue(2));
   declareParameter("cell_size", rclcpp::ParameterValue(0.25));
   declareParameter("map_margin", rclcpp::ParameterValue(0.2));
+  declareParameter("core_radius", rclcpp::ParameterValue(0.35));
+  declareParameter("block_strength", rclcpp::ParameterValue(0.5));
+  declareParameter("clear_after", rclcpp::ParameterValue(3));
+  declareParameter("clear_range", rclcpp::ParameterValue(3.0));
 
   MemoryParams p;
   std::string map_topic;
@@ -38,6 +44,10 @@ void BlockedAisleLayer::onInitialize()
   node->get_parameter(name_ + ".min_hits", p.min_hits);
   node->get_parameter(name_ + ".cell_size", p.cell_size);
   node->get_parameter(name_ + ".map_margin", map_margin_);
+  node->get_parameter(name_ + ".core_radius", p.core_radius);
+  node->get_parameter(name_ + ".block_strength", p.block_strength);
+  node->get_parameter(name_ + ".clear_after", p.clear_after);
+  node->get_parameter(name_ + ".clear_range", clear_range_);
   p.max_cost = static_cast<uint8_t>(std::clamp(max_cost, 1, 252));
   memory_ = std::make_unique<BlockedMemory>(p);
 
@@ -99,13 +109,45 @@ bool BlockedAisleLayer::freeOnSavedMap(double x, double y) const
   return true;
 }
 
+bool BlockedAisleLayer::inClearView(double x, double y) const
+{
+  const double dx = x - robot_x_, dy = y - robot_y_;
+  const double d = std::hypot(dx, dy);
+  if (d > clear_range_ || d < 0.3) {
+    return false;
+  }
+  const double bearing = std::remainder(std::atan2(dy, dx) - robot_yaw_, 2 * M_PI);
+  if (std::fabs(bearing) > clear_fov_) {
+    return false;
+  }
+  // Walk the line robot -> spot on the saved map: any rack or wall on it blocks the view.
+  const auto & info = map_->info;
+  const int n = static_cast<int>(std::ceil(d / (info.resolution * 0.5)));
+  for (int k = 1; k < n - 2; ++k) {
+    const double px = robot_x_ + dx * k / n, py = robot_y_ + dy * k / n;
+    const int i = static_cast<int>(std::floor((px - info.origin.position.x) / info.resolution));
+    const int j = static_cast<int>(std::floor((py - info.origin.position.y) / info.resolution));
+    if (i < 0 || j < 0 || i >= static_cast<int>(info.width) || j >= static_cast<int>(info.height)) {
+      return false;
+    }
+    if (map_->data[j * info.width + i] >= 50) {
+      return false;
+    }
+  }
+  return true;
+}
+
 void BlockedAisleLayer::updateBounds(
-  double, double, double, double * min_x, double * min_y, double * max_x, double * max_y)
+  double robot_x, double robot_y, double robot_yaw,
+  double * min_x, double * min_y, double * max_x, double * max_y)
 {
   if (!enabled_) {
     return;
   }
   std::lock_guard<std::mutex> lock(mutex_);
+  robot_x_ = robot_x;
+  robot_y_ = robot_y;
+  robot_yaw_ = robot_yaw;
   now_ = clock_->now().seconds();
   memory_->prune(now_);
 
@@ -136,21 +178,56 @@ void BlockedAisleLayer::updateCosts(
   std::lock_guard<std::mutex> lock(mutex_);
 
   // 1. Learn: lethal cells from the layers below that the saved map says are free.
+  int lethal = 0, learned = 0;
   for (int j = min_j; j < max_j; ++j) {
     for (int i = min_i; i < max_i; ++i) {
       if (grid.getCost(i, j) != LETHAL_OBSTACLE) {
         continue;
       }
+      ++lethal;
       double x, y;
       grid.mapToWorld(i, j, x, y);
       if (freeOnSavedMap(x, y)) {
         memory_->observe(x, y, now_);
+        ++learned;
       }
     }
   }
 
-  // 2. Paint: stamp each remembered cell's fading cost, never lowering a cost.
+  // 2. Unlearn: remembered spots in clear view with nothing lethal there now. Must look at
+  //    the grid before step 3 paints the memory onto it.
   const auto & p = memory_->params();
+  if (map_) {
+    std::vector<std::pair<double, double>> seen_free;
+    memory_->forEach(now_, [&](double cx, double cy, double) {
+        if (!inClearView(cx, cy)) {
+          return;
+        }
+        unsigned int i0, j0, i1, j1;
+        const double h = p.cell_size / 2;
+        if (!grid.worldToMap(cx - h, cy - h, i0, j0) || !grid.worldToMap(cx + h, cy + h, i1, j1)) {
+          return;
+        }
+        if (static_cast<int>(i0) < min_i || static_cast<int>(j0) < min_j ||
+          static_cast<int>(i1) >= max_i || static_cast<int>(j1) >= max_j)
+        {
+          return;   // outside this update's window: the grid there is stale
+        }
+        for (unsigned int j = j0; j <= j1; ++j) {
+          for (unsigned int i = i0; i <= i1; ++i) {
+            if (grid.getCost(i, j) == LETHAL_OBSTACLE) {
+              return;
+            }
+          }
+        }
+        seen_free.emplace_back(cx, cy);
+      });
+    for (const auto & [x, y] : seen_free) {
+      memory_->seenFree(x, y, now_);
+    }
+  }
+
+  // 3. Paint: the fresh blockage itself as lethal, a fading cost round it; never lower a cost.
   const double res = grid.getResolution();
   const int reach = static_cast<int>(std::ceil(p.radius / res));
   double lo_x = std::numeric_limits<double>::max(), lo_y = lo_x;
@@ -175,13 +252,20 @@ void BlockedAisleLayer::updateCosts(
             continue;
           }
           const double falloff = d <= p.radius / 2 ? 1.0 : 2.0 * (1.0 - d / p.radius);
-          const auto c = static_cast<unsigned char>(std::lround(strength * falloff * p.max_cost));
+          auto c = static_cast<unsigned char>(std::lround(strength * falloff * p.max_cost));
+          if (d <= p.core_radius && strength >= p.block_strength) {
+            c = LETHAL_OBSTACLE;
+          }
           if (c > grid.getCost(i, j)) {
             grid.setCost(i, j, c);
           }
         }
       }
     });
+  RCLCPP_DEBUG(
+    logger_, "%s: bounds [%d,%d]x[%d,%d] lethal %d new %d remembered %zu map %s painted x %.2f..%.2f",
+    name_.c_str(), min_i, max_i, min_j, max_j, lethal, learned, memory_->size(),
+    map_ ? "yes" : "NO", lo_x, hi_x);
   painted_ = lo_x <= hi_x;
   if (painted_) {
     last_min_x_ = lo_x; last_min_y_ = lo_y; last_max_x_ = hi_x; last_max_y_ = hi_y;

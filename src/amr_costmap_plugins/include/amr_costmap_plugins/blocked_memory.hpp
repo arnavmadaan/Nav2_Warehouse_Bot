@@ -8,8 +8,13 @@
 //     cost = max_cost * exp(-(now - last_seen) / decay_time)
 //
 // and spreads round the cell: full strength out to radius/2, falling to zero at `radius`.
-// max_cost is below Nav2's "lethal" (254) and "inscribed" (253) costs, so a remembered
-// blockage makes a route expensive but never impossible.
+// That spread cost (max_cost) is below Nav2's "lethal" and "inscribed" costs: it only makes
+// routes near a remembered blockage expensive.
+//
+// The blockage itself (within core_radius of a cell) counts as blocked while the memory
+// is fresh (strength >= block_strength, about 7 minutes with the defaults). A cell is
+// forgotten early once the robot has looked at the spot and seen it free in `clear_after`
+// separate updates: "avoid it until you see it's gone".
 #ifndef AMR_COSTMAP_PLUGINS__BLOCKED_MEMORY_HPP_
 #define AMR_COSTMAP_PLUGINS__BLOCKED_MEMORY_HPP_
 
@@ -30,6 +35,9 @@ struct MemoryParams
   int min_hits = 2;             // separate updates a cell must be seen in before it counts
   double cell_size = 0.25;      // metres; memory is coarser than the costmap
   double forget_below = 1.0;    // drop a cell once its cost would fall below this
+  double core_radius = 0.35;    // metres round a cell that count as blocked while fresh
+  double block_strength = 0.5;  // fresh = strength at least this (age < decay_time * ln 2)
+  int clear_after = 3;          // separate updates seen free before a cell is forgotten
 };
 
 class BlockedMemory
@@ -41,8 +49,18 @@ public:
   // Several points in one update count as one hit per cell.
   void observe(double x, double y, double t);
 
+  // The spot (x, y) was in clear view during the update at time t and nothing was there.
+  // After `clear_after` such updates (with no sighting in between) the cell is forgotten.
+  void seenFree(double x, double y, double t);
+
   // Remembered cost at world point (x, y) at time t (0 if nothing remembered there).
   uint8_t cost(double x, double y, double t) const;
+
+  // True if (x, y) is within core_radius of a fresh, confirmed blockage.
+  bool blocked(double x, double y, double t) const;
+
+  // Is there a confirmed cell whose centre is in the same memory cell as (x, y)?
+  bool remembers(double x, double y) const;
 
   // Call each update: drops cells that have faded away. Returns how many are left.
   size_t prune(double t);
@@ -61,6 +79,8 @@ private:
     int hits = 0;
     double last_seen = 0.0;
     double last_hit_update = -std::numeric_limits<double>::infinity();  // update that last counted
+    int free_updates = 0;
+    double last_free_update = -std::numeric_limits<double>::infinity();
   };
   using Key = std::pair<int, int>;
   Key key(double x, double y) const;

@@ -50,8 +50,13 @@ ros2 launch amr_mission mission.launch.py mission:=restock_A  # a whole mission
 colcon test && colcon test-result --verbose                   # unit tests
 ```
 
-If Gazebo hangs on "Requesting list of world names", Docker or a VPN is confusing its
-network discovery: `export GZ_IP=127.0.0.1` (the launch files already set it).
+Two problems you may hit on a development machine:
+
+- Gazebo hangs on "Requesting list of world names": Docker or a VPN is confusing its
+  network discovery. `export GZ_IP=127.0.0.1` (the launch files already set it).
+- Nav2 hangs at "Configuring ..." with *failed to send response ... (timeout)*: Fast DDS
+  shared-memory files left behind by ROS processes that were killed. Use the network
+  loopback instead: `export FASTDDS_BUILTIN_TRANSPORTS=UDPv4`.
 
 ## Repository
 

@@ -8,7 +8,11 @@ global_costmap:
         plugin: amr_costmap_plugins::BlockedAisleLayer
         decay_time: 600.0     # seconds for a remembered blockage to fade to 37%
         radius: 1.0           # metres around each blocked spot: spans a 1.8 m aisle
-        max_cost: 200         # below inscribed (253): expensive, never forbidden
+        max_cost: 200         # cost round a remembered blockage: expensive, not forbidden
+        core_radius: 0.35     # the blockage itself is forbidden (lethal) while fresh...
+        block_strength: 0.5   # ... i.e. for decay_time * ln 2 = 7 minutes after last seen
+        clear_after: 3        # forget a spot seen empty in 3 updates (it was moved)
+        clear_range: 3.0      # "seen" = within 3 m, in front of the laser, no rack between
         min_hits: 2           # seen in two costmap updates before it counts
         cell_size: 0.25
         map_margin: 0.2       # ignore obstacles within 20 cm of a mapped wall (localization slop)

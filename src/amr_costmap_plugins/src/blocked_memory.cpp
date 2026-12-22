@@ -26,6 +26,45 @@ void BlockedMemory::observe(double x, double y, double t)
     c.last_hit_update = t;
   }
   c.last_seen = std::max(c.last_seen, t);
+  c.free_updates = 0;             // seen again: start counting "seen free" from scratch
+}
+
+void BlockedMemory::seenFree(double x, double y, double t)
+{
+  auto it = cells_.find(key(x, y));
+  if (it == cells_.end() || it->second.last_free_update == t || it->second.last_hit_update == t) {
+    return;
+  }
+  it->second.free_updates++;
+  it->second.last_free_update = t;
+  if (it->second.free_updates >= params_.clear_after) {
+    cells_.erase(it);
+  }
+}
+
+bool BlockedMemory::blocked(double x, double y, double t) const
+{
+  const int reach = static_cast<int>(std::ceil(params_.core_radius / params_.cell_size));
+  const Key k = key(x, y);
+  for (int i = k.first - reach; i <= k.first + reach; ++i) {
+    for (int j = k.second - reach; j <= k.second + reach; ++j) {
+      auto it = cells_.find({i, j});
+      if (it == cells_.end() || strength(it->second, t) < params_.block_strength) {
+        continue;
+      }
+      const double cx = (i + 0.5) * params_.cell_size, cy = (j + 0.5) * params_.cell_size;
+      if (std::hypot(x - cx, y - cy) <= params_.core_radius) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool BlockedMemory::remembers(double x, double y) const
+{
+  auto it = cells_.find(key(x, y));
+  return it != cells_.end() && it->second.hits >= params_.min_hits;
 }
 
 double BlockedMemory::strength(const Cell & c, double t) const

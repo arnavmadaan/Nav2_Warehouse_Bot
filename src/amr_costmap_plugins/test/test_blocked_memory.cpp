@@ -98,3 +98,37 @@ TEST(BlockedMemory, ForgetClearsEverything)
   EXPECT_EQ(m.size(), 0u);
   EXPECT_EQ(m.cost(5.1, 0.1, 0.0), 0);
 }
+
+TEST(BlockedMemory, FreshBlockageIsBlockedThenOnlyExpensive)
+{
+  auto m = confirmed_at(5.125, 0.125, 0.0);
+  EXPECT_TRUE(m.blocked(5.125, 0.125, 0.0));
+  EXPECT_TRUE(m.blocked(5.125 + 0.3, 0.125, 0.0));     // within core_radius
+  EXPECT_FALSE(m.blocked(5.125 + 0.6, 0.125, 0.0));    // outside the core: cost only
+  EXPECT_GT(m.cost(5.125 + 0.6, 0.125, 0.0), 0);
+  EXPECT_FALSE(m.blocked(5.125, 0.125, 80.0));         // older than decay_time * ln 2 (69 s)
+  EXPECT_GT(m.cost(5.125, 0.125, 80.0), 0);            // ... but still remembered
+}
+
+TEST(BlockedMemory, ForgottenAfterBeingSeenFreeThreeTimes)
+{
+  auto m = confirmed_at(5.1, 0.1, 0.0);
+  m.seenFree(5.1, 0.1, 1.0);
+  m.seenFree(5.1, 0.1, 1.0);                           // same update: counts once
+  m.seenFree(5.1, 0.1, 2.0);
+  EXPECT_TRUE(m.remembers(5.1, 0.1));
+  m.seenFree(5.1, 0.1, 3.0);
+  EXPECT_FALSE(m.remembers(5.1, 0.1));
+  EXPECT_EQ(m.cost(5.1, 0.1, 3.0), 0);
+}
+
+TEST(BlockedMemory, SightingInBetweenResetsTheFreeCount)
+{
+  auto m = confirmed_at(5.1, 0.1, 0.0);
+  m.seenFree(5.1, 0.1, 1.0);
+  m.seenFree(5.1, 0.1, 2.0);
+  m.observe(5.1, 0.1, 3.0);                            // it's back
+  m.seenFree(5.1, 0.1, 4.0);
+  m.seenFree(5.1, 0.1, 5.0);
+  EXPECT_TRUE(m.remembers(5.1, 0.1));
+}

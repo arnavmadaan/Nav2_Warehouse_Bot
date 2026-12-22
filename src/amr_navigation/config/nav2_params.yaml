@@ -200,6 +200,7 @@ global_costmap:
     ros__parameters:
       update_frequency: 1.0
       publish_frequency: 1.0
+      always_send_full_costmap: true   # 62 kB a second; keeps RViz and test tools exact
       global_frame: map
       robot_base_frame: base_footprint
       resolution: 0.05
