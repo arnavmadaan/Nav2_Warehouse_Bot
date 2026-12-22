@@ -70,7 +70,9 @@ bt_navigator:
     robot_base_frame: base_footprint
     odom_topic: /odometry/filtered       # the EKF, not raw wheel odometry
     bt_loop_duration: 10
-    default_server_timeout: 20
+    # How long (ms) the task tree waits for the planner/controller to accept a request.
+    # The default 20 ms failed a goal when filming loaded the CPU (planner at 1.4 Hz).
+    default_server_timeout: 200
     wait_for_service_timeout: 1000
     action_server_result_timeout: 900.0
     navigators: [navigate_to_pose, navigate_through_poses]
@@ -120,8 +122,8 @@ controller_server:
     general_goal_checker:
       plugin: nav2_controller::SimpleGoalChecker
       stateful: true
-      xy_goal_tolerance: 0.15          # default 0.25: stop closer to the shelf
-      yaw_goal_tolerance: 0.15
+      xy_goal_tolerance: 0.06          # default 0.25: forks must line up with the shelf
+      yaw_goal_tolerance: 0.10
     # Regulated Pure Pursuit instead of the default MPPI: follows the path by chasing a
     # point a little way ahead on it, and slows down near obstacles and in tight turns.
     # Much lighter on the CPU than MPPI, which samples 2000 trajectories 20 times a second.

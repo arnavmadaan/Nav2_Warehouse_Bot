@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import rclpy
 from geometry_msgs.msg import TwistStamped
@@ -16,6 +17,8 @@ from nav_msgs.msg import Odometry
 from rclpy.parameter import Parameter
 from sensor_msgs.msg import LaserScan
 from tf2_ros import Buffer, TransformListener
+
+from geometry import OUTLINE, clearance, world_boxes  # noqa: F401  (re-exported)
 
 WORLD = os.environ.get('AMR_WORLD', 'warehouse')
 
@@ -175,3 +178,44 @@ class Robot:
     def error_to_truth(self, est):
         t = truth()
         return math.hypot(est[0] - t[0], est[1] - t[1]), math.degrees(angle_diff(est[2], t[2])), t
+
+
+class TruthStream:
+    """Ground-truth robot pose, streamed from Gazebo in the background (much faster than
+    calling `gz topic` once per reading). `pose` is (x, y, yaw) or None.
+
+    Reads `gz topic -e` text output: the ROS bridge's TFMessage conversion drops model
+    names, so the robot can't be picked out of it."""
+
+    def __init__(self, node=None, model='amr'):
+        import threading
+        self.model, self.pose = model, None
+        self.proc = subprocess.Popen(
+            ['gz', 'topic', '-e', '-t', f'/world/{WORLD}/dynamic_pose/info'],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1,
+            start_new_session=True)
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        mine, section, v = False, None, {}
+        for line in self.proc.stdout:
+            line = line.strip()
+            if line.startswith('name:'):
+                mine, v = line == f'name: "{self.model}"', {}
+            elif not mine:
+                continue
+            elif line in ('position {', 'orientation {'):
+                section = line[0]
+            elif line == '}':
+                if section == 'o':
+                    qz, qw = v.get('oz', 0.0), v.get('ow', 1.0)
+                    self.pose = (v.get('px', 0.0), v.get('py', 0.0), 2 * math.atan2(qz, qw))
+                    mine = False
+                section = None
+            elif section and ':' in line:
+                k, val = line.split(':', 1)
+                v[section + k.strip()] = float(val)
+
+    def close(self):
+        import signal
+        os.killpg(self.proc.pid, signal.SIGTERM)
