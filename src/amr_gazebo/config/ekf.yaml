@@ -1,0 +1,35 @@
+# Blends the wheels and the motion sensor into one estimate of how the robot
+# has moved. Publishes /odometry/filtered and the odom -> base_footprint link.
+ekf_filter_node:
+  ros__parameters:
+    use_sim_time: true
+    frequency: 50.0
+    two_d_mode: true        # the floor is flat
+    publish_tf: true
+
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_footprint
+    world_frame: odom
+
+    # Each table picks what to use:  x      y      z
+    #                                roll   pitch  yaw
+    #                                vx     vy     vz
+    #                                vroll  vpitch vyaw
+    #                                ax     ay     az
+    # Wheels: forward speed, no sideways movement, and turning speed.
+    odom0: /odom
+    odom0_config: [false, false, false,
+                   false, false, false,
+                   true,  true,  false,
+                   false, false, true,
+                   false, false, false]
+
+    # Motion sensor: turning speed only. It is trusted far more than the wheels
+    # for turning, because it can't be fooled by a wheel that slips.
+    imu0: /imu
+    imu0_config: [false, false, false,
+                  false, false, false,
+                  false, false, false,
+                  false, false, true,
+                  false, false, false]

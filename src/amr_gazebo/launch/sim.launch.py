@@ -50,7 +50,11 @@ def generate_launch_description():
                             '-r /diff_drive_controller/cmd_vel:=/cmd_vel '
                             '-r /diff_drive_controller/odom:=/odom'])
 
-    # 5. RViz: what the robot itself knows, next to Gazebo's "real" world.
+    # 5. Blend the wheels and the motion sensor into one position estimate.
+    ekf = Node(package='robot_localization', executable='ekf_node', name='ekf_filter_node',
+               parameters=[os.path.join(share, 'config', 'ekf.yaml')])
+
+    # 6. RViz: what the robot itself knows, next to Gazebo's "real" world.
     rviz = Node(package='rviz2', executable='rviz2',
                 arguments=['-d', os.path.join(share, 'rviz', 'sim.rviz')],
                 parameters=[{'use_sim_time': True}],
@@ -61,7 +65,7 @@ def generate_launch_description():
                               description='World to load: warehouse or empty'),
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo window'),
         DeclareLaunchArgument('rviz', default_value='true', description='Open the RViz window'),
-        server, window, bridge, state_publisher, spawn,
+        server, window, bridge, state_publisher, spawn, ekf,
         RegisterEventHandler(OnProcessExit(target_action=spawn, on_exit=[joint_states])),
         RegisterEventHandler(OnProcessExit(target_action=joint_states, on_exit=[drive])),
         RegisterEventHandler(OnProcessExit(target_action=drive, on_exit=[rviz])),

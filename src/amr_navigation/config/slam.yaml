@@ -1,0 +1,32 @@
+# Map making. Anything not listed keeps slam_toolbox's default.
+slam_toolbox:
+  ros__parameters:
+    use_sim_time: true
+    mode: mapping
+    odom_frame: odom
+    map_frame: map
+    base_frame: base_footprint
+    scan_topic: /scan
+
+    resolution: 0.05             # size of one map square, in metres
+    min_laser_range: 0.1
+    max_laser_range: 12.0
+    map_update_interval: 2.0     # seconds between redraws of the map
+    transform_publish_period: 0.02
+
+    # Add a scan to the map after moving this far (metres) or turning this much (radians).
+    minimum_travel_distance: 0.25
+    minimum_travel_heading: 0.25
+
+    # When it returns somewhere it has been, line the map up and correct the drift.
+    do_loop_closing: true
+    loop_search_maximum_distance: 3.0
+    # Aisles look alike. The default search (8 m across) once matched the wrong place and
+    # shifted the map sideways by over 2 m. Drift is only centimetres, so look 0.75 m to
+    # either side: less than the gap between aisles (2.5 m) or between shelf bays (1.3 m).
+    loop_search_space_dimension: 1.5
+
+    # Trust the robot's own movement more than the default does (smaller = more trust).
+    # In a long plain lane every scan looks alike, and scan matching alone slides along it.
+    distance_variance_penalty: 0.15   # default 0.5
+    angle_variance_penalty: 0.35      # default 1.0

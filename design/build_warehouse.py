@@ -26,11 +26,12 @@ WEST, EAST, SOUTH, NORTH = -2.3, 12.7, -5.4, 4.6
 WALL_H, WALL_T = 1.2, 0.12
 BAY, RACK_X, RACK_H = 1.3, 2.2, 1.65
 LEVELS = (0.72, 1.22)               # shelf heights
-# name, y centre, depth, bays present (0 = west end), bays with nothing on the floor
-RACKS = [("A", 4.10, 0.8, (0, 1, 2, 3, 4, 5), (4,)),
-         ("B", 1.40, 1.0, (0, 1, 2, 4, 5), ()),      # gap at bay 3 is a shortcut
-         ("C", -1.40, 1.0, (0, 1, 2, 3, 4, 5), (1,)),
-         ("D", -3.50, 0.8, (1, 2, 3, 4, 5), (3,))]
+# name, y centre, depth, bays present (0 = west end). Every bay needs boxes on the floor:
+# an empty one looks to the laser like a way through the shelf.
+RACKS = [("A", 4.10, 0.8, (0, 1, 2, 3, 4, 5)),
+         ("B", 1.40, 1.0, (0, 1, 2, 4, 5)),      # gap at bay 3 is a shortcut
+         ("C", -1.40, 1.0, (0, 1, 2, 3, 4, 5)),
+         ("D", -3.50, 0.8, (1, 2, 3, 4, 5))]
 IN_BAYS = [(-1.75, 3.1), (-1.75, 2.1), (-1.75, 1.1)]
 OUT_BAYS = [(12.15, -1.0), (12.15, -2.0), (12.15, -3.0)]
 CHARGERS = [-3.2, -4.4]
@@ -126,7 +127,7 @@ def stock(m, x0, x1, y, depth, z, height, gap):
         m.look(random.choice(("carton1", "carton1", "carton2", "carton3", "tote", "white")), (x, x + w), (y - d, y + d), (z, z + h))
         x += w + random.uniform(.03, .09)
 
-for name, y, depth, bays, empty in RACKS:
+for name, y, depth, bays in RACKS:
     m = model(f"rack_{name}")
     lo, hi = y - depth / 2, y + depth / 2
     posts = sorted({b for b in bays} | {b + 1 for b in bays})
@@ -148,9 +149,8 @@ for name, y, depth, bays, empty in RACKS:
                 m.look("amber", (xa + .03, xb - .03), (yy, yy + .03), (z - .08, z))
     for b in bays:
         x0, x1 = RACK_X + b * BAY + .05, RACK_X + (b + 1) * BAY - .05
-        if b not in empty:
-            m.look("wood", (x0 + .04, x1 - .04), (lo + .05, hi - .05), (.02, .11))
-            stock(m, x0, x1, y, depth, .11, .48, .05)
+        m.look("wood", (x0 + .04, x1 - .04), (lo + .05, hi - .05), (.02, .11))
+        stock(m, x0, x1, y, depth, .11, .48, .05)
         stock(m, x0, x1, y, depth, LEVELS[0], .38, .04)
         if random.random() < .75:
             stock(m, x0, x1, y, depth, LEVELS[1], .42, .06)

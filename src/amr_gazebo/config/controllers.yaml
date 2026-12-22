@@ -21,7 +21,11 @@ diff_drive_controller:
 
     odom_frame_id: odom
     base_frame_id: base_footprint
-    enable_odom_tf: true   # becomes false in Phase 2, when the EKF takes over this job
+    enable_odom_tf: false  # the EKF (ekf.yaml) publishes this instead
+    # How much the EKF should trust the wheels (smaller = more): x, y, z, roll, pitch, yaw speed
+    twist_covariance_diagonal: [0.0004, 0.0001, 1.0, 1.0, 1.0, 0.01]
+    # Use measured wheel speed. Working it out from position (the default) read 3.5% too fast.
+    position_feedback: false
     publish_rate: 50.0
     cmd_vel_timeout: 0.5   # seconds without a command before the robot stops
 
