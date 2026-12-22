@@ -1,0 +1,9 @@
+build/
+install/
+log/
+media/
+design/
+docs/
+Plan/
+Chat Exports/
+.git/
