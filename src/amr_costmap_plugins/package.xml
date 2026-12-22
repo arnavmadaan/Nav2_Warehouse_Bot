@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>amr_costmap_plugins</name>
+  <version>0.1.0</version>
+  <description>Nav2 costmap layer that remembers blocked aisles, with a fading cost that survives costmap clears.</description>
+  <maintainer email="maintainer@example.com">Arnav Madaan</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>nav2_costmap_2d</depend>
+  <depend>nav_msgs</depend>
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+  <depend>std_srvs</depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

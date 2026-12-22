@@ -1,0 +1,14 @@
+# Adds the blocked-aisle memory layer (amr_costmap_plugins) to the global costmap.
+# Loaded on top of nav2_params.yaml when navigation.launch.py is started with memory:=true.
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      plugins: [static_layer, obstacle_layer, blocked_aisle_layer, inflation_layer]
+      blocked_aisle_layer:
+        plugin: amr_costmap_plugins::BlockedAisleLayer
+        decay_time: 600.0     # seconds for a remembered blockage to fade to 37%
+        radius: 1.0           # metres around each blocked spot: spans a 1.8 m aisle
+        max_cost: 200         # below inscribed (253): expensive, never forbidden
+        min_hits: 2           # seen in two costmap updates before it counts
+        cell_size: 0.25
+        map_margin: 0.2       # ignore obstacles within 20 cm of a mapped wall (localization slop)

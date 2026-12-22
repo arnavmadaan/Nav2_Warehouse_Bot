@@ -1,0 +1,5 @@
+<library path="amr_costmap_plugins">
+  <class type="amr_costmap_plugins::BlockedAisleLayer" base_class_type="nav2_costmap_2d::Layer">
+    <description>Remembers where the robot found its way blocked and keeps routes away for a while, through costmap clears.</description>
+  </class>
+</library>

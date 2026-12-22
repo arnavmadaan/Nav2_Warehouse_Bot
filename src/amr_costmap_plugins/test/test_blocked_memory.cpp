@@ -1,0 +1,100 @@
+// Unit tests for the memory maths. No ROS, no simulator.
+#include <gtest/gtest.h>
+
+#include "amr_costmap_plugins/blocked_memory.hpp"
+
+using amr_costmap_plugins::BlockedMemory;
+using amr_costmap_plugins::MemoryParams;
+
+namespace
+{
+MemoryParams params()
+{
+  MemoryParams p;
+  p.decay_time = 100.0;
+  p.radius = 1.0;
+  p.max_cost = 200;
+  p.min_hits = 2;
+  p.cell_size = 0.25;
+  return p;
+}
+
+// Seen in two separate updates, so it counts.
+BlockedMemory confirmed_at(double x, double y, double t)
+{
+  BlockedMemory m(params());
+  m.observe(x, y, t - 1.0);
+  m.observe(x, y, t);
+  return m;
+}
+}  // namespace
+
+TEST(BlockedMemory, OneSightingIsNotEnough)
+{
+  BlockedMemory m(params());
+  m.observe(5.0, 0.0, 10.0);
+  m.observe(5.0, 0.0, 10.0);   // same update: still one hit
+  EXPECT_EQ(m.cost(5.0, 0.0, 10.0), 0);
+  EXPECT_EQ(m.confirmed(), 0u);
+}
+
+TEST(BlockedMemory, TwoUpdatesConfirmAtFullCost)
+{
+  auto m = confirmed_at(5.1, 0.1, 10.0);
+  EXPECT_EQ(m.confirmed(), 1u);
+  EXPECT_EQ(m.cost(5.1, 0.1, 10.0), 200);
+}
+
+TEST(BlockedMemory, NeverReachesLethal)
+{
+  MemoryParams p = params();
+  p.max_cost = 254;            // asked for lethal: must be capped below inscribed (253)
+  BlockedMemory m(p);
+  m.observe(0.1, 0.1, 0.0);
+  m.observe(0.1, 0.1, 1.0);
+  EXPECT_LT(m.cost(0.1, 0.1, 1.0), 253);
+}
+
+TEST(BlockedMemory, FadesExponentiallyWithTime)
+{
+  auto m = confirmed_at(5.1, 0.1, 10.0);
+  const int now = m.cost(5.1, 0.1, 10.0);
+  const int later = m.cost(5.1, 0.1, 110.0);    // one decay_time later: ~37%
+  EXPECT_NEAR(later, 200 * 0.3679, 1.0);
+  EXPECT_LT(later, now);
+  EXPECT_LT(m.cost(5.1, 0.1, 10.0 + 6 * 100.0), 1);
+}
+
+TEST(BlockedMemory, SeeingItAgainRefreshesTheMemory)
+{
+  auto m = confirmed_at(5.1, 0.1, 10.0);
+  m.observe(5.1, 0.1, 200.0);
+  EXPECT_EQ(m.cost(5.1, 0.1, 200.0), 200);
+}
+
+TEST(BlockedMemory, SpreadsRoundTheCellAndStops)
+{
+  auto m = confirmed_at(5.125, 0.125, 0.0);            // centre of a 0.25 m cell
+  EXPECT_EQ(m.cost(5.125 + 0.4, 0.125, 0.0), 200);     // within radius/2: full
+  const int mid = m.cost(5.125 + 0.75, 0.125, 0.0);    // falling off
+  EXPECT_GT(mid, 0);
+  EXPECT_LT(mid, 200);
+  EXPECT_EQ(m.cost(5.125 + 1.1, 0.125, 0.0), 0);       // beyond radius
+}
+
+TEST(BlockedMemory, PruneDropsFadedAndStaleCells)
+{
+  auto m = confirmed_at(5.1, 0.1, 0.0);
+  m.observe(9.0, 0.0, 0.0);                    // a single, never-confirmed sighting
+  EXPECT_EQ(m.prune(1.0), 2u);
+  EXPECT_EQ(m.prune(100.0), 1u);               // the lone sighting is stale after 60 s
+  EXPECT_EQ(m.prune(10000.0), 0u);             // the real one has faded away
+}
+
+TEST(BlockedMemory, ForgetClearsEverything)
+{
+  auto m = confirmed_at(5.1, 0.1, 0.0);
+  m.forget();
+  EXPECT_EQ(m.size(), 0u);
+  EXPECT_EQ(m.cost(5.1, 0.1, 0.0), 0);
+}
