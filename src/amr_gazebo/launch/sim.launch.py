@@ -4,7 +4,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription,
-                            RegisterEventHandler)
+                            RegisterEventHandler, SetEnvironmentVariable)
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -61,6 +61,9 @@ def generate_launch_description():
                 condition=IfCondition(LaunchConfiguration('rviz')))
 
     return LaunchDescription([
+        # Gazebo's programs find each other over the network. With Docker or a VPN running,
+        # they can pick different network cards and never meet; keep them on this computer.
+        SetEnvironmentVariable('GZ_IP', os.environ.get('GZ_IP', '127.0.0.1')),
         DeclareLaunchArgument('world', default_value='warehouse',
                               description='World to load: warehouse or empty'),
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo window'),
