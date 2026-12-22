@@ -32,6 +32,11 @@ RACKS = [("A", 4.10, 0.8, (0, 1, 2, 3, 4, 5)),
          ("B", 1.40, 1.0, (0, 1, 2, 4, 5)),      # gap at bay 3 is a shortcut
          ("C", -1.40, 1.0, (0, 1, 2, 3, 4, 5)),
          ("D", -3.50, 0.8, (1, 2, 3, 4, 5))]
+# Shelf faces the robot can work at: rack, which face ('N' looks north), aisle it's reached from.
+# Aisle A3 (1.2 m) is drive-through only: turning round in it would leave ~10 cm each side.
+FACES = [("A", "S", "A1"), ("B", "N", "A1"), ("B", "S", "A2"), ("C", "N", "A2"), ("D", "S", "south lane")]
+STAND = 0.75                        # robot centre to shelf face at a shelf station
+MARKER = (0.16, 0.30)               # ArUco label: size, centre height (seen by the mast camera)
 IN_BAYS = [(-1.75, 3.1), (-1.75, 2.1), (-1.75, 1.1)]
 OUT_BAYS = [(12.15, -1.0), (12.15, -2.0), (12.15, -3.0)]
 CHARGERS = [-3.2, -4.4]
@@ -192,6 +197,44 @@ for i, ((x, y), color) in enumerate(zip(IN_BAYS[:2], ("carton1", "tote")), 1):
         m.look("wood", (-.148 + k * .0625, -.102 + k * .0625), (-.16, .16), (.041, .051))
     m.solid((-.148, .148), (-.16, .16), (.041, .051))
     m.both(color, (-.12, .12), (-.13, .13), (.051, .24))
+
+# ---- shelf labels and the station list -------------------------------------
+# Each shelf station gets an ArUco marker (design/build_markers.py) on the shelf face,
+# where the mast camera looks when the robot parks with its back to the shelf.
+stations = ["# Made by design/build_warehouse.py: change that file, not this one.",
+            "# Named places AMR-0 can drive to, in map coordinates (metres, degrees).",
+            "# yaw is the way the robot FACES. At a shelf it parks with its back (forks and mast",
+            "# camera) to the shelf, fork tips ~25 cm from the shelf face; `marker` is the ArUco",
+            "# label on that shelf. Shelf names: <rack>-<bay><face>, bays 1-6 from the west.",
+            "stations:",
+            "  home:      {x: 0.0, y: 0.0, yaw: 0}"]
+stations += [f"  IN-{i}:      {{x: -0.8, y: {y}, yaw: 0}}" for i, (_, y) in enumerate(IN_BAYS, 1)]
+stations += [f"  OUT-{i}:     {{x: 10.95, y: {y}, yaw: 180}}" for i, (_, y) in enumerate(OUT_BAYS, 1)]
+stations += [f"  charger-{i}: {{x: -1.6, y: {y}, yaw: 180}}" for i, y in enumerate(CHARGERS, 1)]
+m = model("shelf_labels")
+marker_id = 0
+for rack, side, aisle in FACES:
+    y, depth, bays = next((r[1], r[2], r[3]) for r in RACKS if r[0] == rack)
+    face = y + depth / 2 if side == "N" else y - depth / 2
+    out = 1 if side == "N" else -1
+    for b in bays:
+        x = RACK_X + BAY * (b + 0.5)
+        half, zc = MARKER[0] / 2, MARKER[1]
+        # A thin plate standing 5 mm proud of the shelf face, textured with the marker.
+        y0, y1 = sorted((face + out * 0.001, face + out * 0.005))
+        c = f"{x:.4f} {(y0 + y1) / 2:.4f} {zc:.4f}"
+        flip = "" if side == "N" else " 0 0 3.14159"   # turn the plate so the label faces the aisle
+        m.parts.append(f'<visual name="marker_{marker_id}"><pose>{c}{flip if flip else " 0 0 0"}</pose>'
+                       f'<geometry><box><size>{MARKER[0]} {y1 - y0:.4f} {MARKER[0]}</size></box></geometry>'
+                       f'<material><diffuse>1 1 1 1</diffuse><ambient>1 1 1 1</ambient><pbr><metal>'
+                       f'<albedo_map>../media/markers/aruco_{marker_id}.png</albedo_map>'
+                       f'<roughness>0.8</roughness><metalness>0</metalness></metal></pbr></material></visual>')
+        ry = face + out * STAND
+        stations.append(f"  {rack}-{b + 1}{side}:{' ' * (6 - len(f'{b + 1}{side}'))}"
+                        f"{{x: {x:.2f}, y: {ry:.2f}, yaw: {90 * out}, marker: {marker_id}}}    # from {aisle}")
+        marker_id += 1
+STATIONS_OUT = OUT.parent.parent.parent / "amr_mission/config/shelves.yaml"
+STATIONS_OUT.write_text("\n".join(stations) + "\n")
 
 labels = ('<model name="labels"><static>true</static><link name="link"><visual name="text"><geometry><mesh>'
           '<uri>../meshes/labels.glb</uri></mesh></geometry></visual></link></model>')

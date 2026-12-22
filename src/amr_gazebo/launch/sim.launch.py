@@ -35,6 +35,11 @@ def generate_launch_description():
                              '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
                              '/imu@sensor_msgs/msg/Imu[gz.msgs.IMU'])
 
+    # The camera gets its own "lazy" bridge: Gazebo only renders it while a ROS node listens.
+    camera_bridge = Node(package='ros_gz_bridge', executable='parameter_bridge', name='camera_bridge',
+                         arguments=['/camera/image@sensor_msgs/msg/Image[gz.msgs.Image'],
+                         parameters=[{'lazy': True}])
+
     # 3. Publish the robot model, then drop the robot into the world.
     state_publisher = Node(package='robot_state_publisher', executable='robot_state_publisher',
                            parameters=[{'robot_description': description, 'use_sim_time': True}])
@@ -68,7 +73,7 @@ def generate_launch_description():
                               description='World to load: warehouse or empty'),
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo window'),
         DeclareLaunchArgument('rviz', default_value='true', description='Open the RViz window'),
-        server, window, bridge, state_publisher, spawn, ekf,
+        server, window, bridge, camera_bridge, state_publisher, spawn, ekf,
         RegisterEventHandler(OnProcessExit(target_action=spawn, on_exit=[joint_states])),
         RegisterEventHandler(OnProcessExit(target_action=joint_states, on_exit=[drive])),
         RegisterEventHandler(OnProcessExit(target_action=drive, on_exit=[rviz])),

@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.8)
 project(amr_gazebo)
 find_package(ament_cmake REQUIRED)
-install(DIRECTORY urdf launch config meshes rviz worlds DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY urdf launch config meshes media rviz worlds DESTINATION share/${PROJECT_NAME})
 install(PROGRAMS scripts/drive_keyboard DESTINATION lib/${PROJECT_NAME})
+if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_${PROJECT_NAME} test)
+endif()
+
 ament_package()

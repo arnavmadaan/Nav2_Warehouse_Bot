@@ -90,7 +90,9 @@ planner_server:
     GridBased:
       plugin: nav2_navfn_planner::NavfnPlanner
       tolerance: 0.3
-      use_astar: true          # default Dijkstra; A* gives the same path, faster
+      # Dijkstra (the default). A* failed 17 times in a row starting from an outbound bay
+      # ("failed to create a plan from potential"), a known NavFn A* weakness near walls.
+      use_astar: false
       allow_unknown: false     # default true: never plan through unmapped space
 
 smoother_server:
