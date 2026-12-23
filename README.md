@@ -15,9 +15,9 @@ robot_localization, OpenCV. One-minute tour: [`media/amr0_highlights_60s.mp4`](m
 | Knows where it is | Within 1–11 cm on a full lap; recovers after being picked up and moved | AMCL vs ground truth ([Stage 3](docs/results/stage3_localization.md)) |
 | Drives itself | 10/10 goals through 1.2 m aisles, never touching anything; stops 2–13 cm from target | True clearance and stop error from Gazebo ([Stage 4](docs/results/stage4_navigation.md)) |
 | Runs missions | 42/42 shelf stops in 10 missions, all on the first attempt | Mission log CSV ([Stage 5](docs/results/stage5_missions.md)) |
-| Remembers blocked aisles | Own C++ costmap layer: return trips 20% faster (median 42.8 s vs 53.7 s) and 3.9 m shorter after a costmap clear, 50 paired scenarios, 150/150 trips, no contact | Ground truth, same seeds with and without ([Stage 7](docs/results/stage7_blocked_aisle_memory.md), [Stage 9](docs/results/stage9_evaluation.md)) |
+| Remembers blocked aisles | Own C++ costmap layer: return trips 16% faster (median 44.0 s vs 52.3 s) and 3.2 m shorter after a costmap clear, 50 paired scenarios, 150/150 trips, no contact, closest approach 15 cm | Ground truth, same seeds with and without ([Stage 7](docs/results/stage7_blocked_aisle_memory.md), [Stage 9](docs/results/stage9_evaluation.md)) |
 | Checks the shelf | Camera reads the shelf's ArUco label: 5/5 confirmed on missions, a wrong shelf caught | Mission log ([Stage 8](docs/results/stage8_camera_check.md)) |
-| Builds and tests anywhere | `docker build` runs all 23 unit tests; `docker run` runs a mission headless | [Stage 6](docs/results/stage6_docker_ci.md) |
+| Builds and tests anywhere | `docker build` runs all 28 unit tests; `docker run` runs a mission headless | [Stage 6](docs/results/stage6_docker_ci.md) |
 
 Each result comes with the failures found on the way and how they were fixed. Example:
 the planner failed 17 times in a row leaving an outbound bay, and switching NavFn from
@@ -45,7 +45,7 @@ on the saved map): it forbids the spot while the memory is fresh and keeps a fad
 round it. It forgets the spot early once the robot looks at it and sees it empty. Details
 and the design mistakes on the way are in [Stage 7](docs/results/stage7_blocked_aisle_memory.md).
 
-![Return trip, stock vs memory](docs/results/stage9/paths_seed6.png)
+![Return trip, stock vs memory](docs/results/stage9/paths_seed14.png)
 
 ## Run it
 
@@ -107,12 +107,15 @@ docker/, .github/       container build and CI
 | 6 | Docker and CI | done (CI runs once the repo is on GitHub) |
 | 7 | Custom C++ costmap layer: blocked-aisle memory | done |
 | 8 | Camera check of shelf labels | done |
-| 9 | Evaluation, 50 scenarios | done (v1.0) |
+| 9 | Evaluation, 50 scenarios | done (v1.0); rerun after fixes (v1.1) |
 
 ## Documentation
 
 - [Technical report 1](docs/report-1.md): robot design, modelling, sensors, EKF, SLAM, with
   the concepts explained
+- [Technical report 2](docs/report-2.md): navigation, missions, Docker, the costmap layer,
+  the camera check and the evaluation, with the problems met on the way
+- [Future plan](docs/future-plan.md): what to build next, and how
 - [Results](docs/results/): one page per stage, with the raw CSVs and every evaluation path
 
 ## License

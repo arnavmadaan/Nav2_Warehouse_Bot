@@ -25,6 +25,9 @@ docker run --rm amr0                            # runs mission restock_A headles
 | `docker build` from scratch | ok, 23 unit tests pass inside the build |
 | `docker run --rm amr0` | restock_A: **4/4 stops**, 48.6 m in 70 s of sim time, then the container exits by itself |
 
+Checked again on 23 Dec 2026, after the costmap layer fixes: `docker build --no-cache`
+passes, with 28 unit test results inside the build.
+
 Getting the container to exit took a launch change: `mission.launch.py` gained
 `stop_when_done:=true`, which shuts the whole launch down when the mission runner exits.
 
@@ -39,7 +42,7 @@ Not yet run on GitHub: the repository hasn't been pushed.
 
 ## The unit tests
 
-`colcon test-result` reports 23: 20 tests plus one CTest wrapper entry for each of the
+`colcon test-result` reports 28: 25 tests plus one CTest wrapper entry for each of the
 three CMake packages.
 
 | Package | Tests | What they protect |
@@ -47,4 +50,4 @@ three CMake packages.
 | amr_gazebo | 4 | wheel size and spacing match the controller; both wheels driven; laser resolution; the EKF (not the controller) owns the odom transform |
 | amr_navigation | 5 | every footprint covers the real robot outline; stamped velocity commands on all four nodes; Nav2 uses the fused odometry; the saved map covers the warehouse; SLAM loop search can't jump between aisles |
 | amr_mission | 3 | missions name real stations; every station clears racks by more than 8 cm; every shelf has its own label |
-| amr_costmap_plugins | 8 | memory maths (gtest): needs two sightings, never lethal, fades on time, refreshes, spreads and stops at 1 m, prunes, forgets |
+| amr_costmap_plugins | 13 | memory maths (gtest): ignores scattered hits, learns solid obstacles, needs several sightings, spread cost never lethal, fades on time, refreshes, spreads and stops at 1 m, prunes, forgets, lethal core only while fresh, unlearns after three clear views |

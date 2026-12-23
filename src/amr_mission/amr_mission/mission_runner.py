@@ -8,8 +8,9 @@ config/missions.yaml. For every stop it logs one CSV row:
 result, attempts, time, distance driven, and how far from the station the robot stopped
 (as AMCL sees it: a real robot has no ground truth).
 
-If a stop fails, it clears the costmaps (forgetting obstacles that may have gone) and
-tries once more. If that fails too, it skips the stop and carries on with the mission.
+If a stop fails, it clears the costmaps and, if the blocked-aisle memory layer is running,
+asks it to forget too (a remembered blockage may have been moved where the robot can't see
+it; if it is still there, the robot will see it again). Then it tries once more. If that fails too, it skips the stop and carries on with the mission.
 """
 import argparse
 import csv
@@ -24,6 +25,9 @@ from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped
 from nav2_simple_commander.robot_navigator import BasicNavigator, TaskResult
 from nav_msgs.msg import Odometry
 from rclpy.parameter import Parameter
+from std_srvs.srv import Empty
+
+FORGET = '/global_costmap/blocked_aisle_layer/forget'
 
 FIELDS = ['time', 'mission', 'stop', 'station', 'result', 'attempts', 'duration_s',
           'distance_m', 'stop_error_cm', 'heading_error_deg', 'recoveries', 'note']
@@ -56,6 +60,7 @@ class MissionRunner:
         self.travelled = 0.0
         nav.create_subscription(PoseWithCovarianceStamped, 'amcl_pose', self._on_amcl, 10)
         nav.create_subscription(Odometry, 'odometry/filtered', self._on_odom, 20)
+        self.forget = nav.create_client(Empty, FORGET)
 
     def _on_amcl(self, msg):
         self.amcl = msg.pose.pose
@@ -78,6 +83,14 @@ class MissionRunner:
         p.pose.orientation.z = math.sin(math.radians(s['yaw']) / 2)
         p.pose.orientation.w = math.cos(math.radians(s['yaw']) / 2)
         return p
+
+    def forget_memory(self):
+        """Ask the blocked-aisle memory layer to forget. False if it isn't running."""
+        if not self.forget.wait_for_service(timeout_sec=0.5):
+            return False
+        future = self.forget.call_async(Empty.Request())
+        rclpy.spin_until_future_complete(self.nav, future, timeout_sec=2.0)
+        return future.done()
 
     def drive(self, station):
         """One attempt. Returns (TaskResult, recoveries)."""
@@ -102,6 +115,8 @@ class MissionRunner:
                 break
             note = f'attempt {attempts} {result.name.lower()}'
             self.nav.clearAllCostmaps()
+            if self.forget_memory():
+                note += ', memory cleared'
         for _ in range(10):
             rclpy.spin_once(self.nav, timeout_sec=0.05)
         s, err, head = self.stations[station], '', ''

@@ -1,7 +1,7 @@
 # Report 2: localization, autonomous navigation, missions, a custom Nav2 plugin, camera checks and evaluation
 
 **Project:** Nav2 Warehouse Bot
-**Covers:** Stages 3 to 9, built from 20 to 22 December 2026 (Report 1 covers Stages 1 and 2)
+**Covers:** Stages 3 to 9, built from 20 to 23 December 2026 (Report 1 covers Stages 1 and 2)
 **Status:** finished, tagged `v1.0`. AMR-0 finds itself on the saved map, drives itself between named shelves, checks each shelf's label with its camera, and remembers blocked aisles through a custom C++ Nav2 plugin. It has been measured against Gazebo's ground truth at every stage.
 
 Like Report 1, this report does two jobs. Each part says **what was built and how**, and explains **the idea behind it**, so you can explain and defend every decision.
@@ -43,7 +43,7 @@ Like Report 1, this report does two jobs. Each part says **what was built and ho
 | **Navigation** | Nav2: route planner, path-following controller, costmaps, recovery behaviours. 10/10 goals through 1.2 m aisles, no contact |
 | **Missions** | 42 named stations generated from the world script, 10 missions. 42/42 stops on the first try |
 | **Docker and CI** | One command builds the project and runs every unit test; one more runs a mission with no screen |
-| **Custom C++ Nav2 plugin** | A costmap layer that remembers blocked aisles through costmap clears. Return trips 20% faster over 50 paired scenarios |
+| **Custom C++ Nav2 plugin** | A costmap layer that remembers blocked aisles through costmap clears. Return trips 16% faster over 50 paired scenarios |
 | **Camera check** | The mast camera reads an ArUco label at every shelf and reports a wrong shelf |
 | **Evaluation** | 150 trips measured against ground truth, with charts, raw logs and every path |
 | **Footage** | Top-down and RViz recordings of every stage, a 60-second highlight reel |
@@ -74,14 +74,16 @@ One-minute tour of every stage: `media/amr0_highlights_60s.mp4`.
 
 | Commit | Stage |
 |---|---|
-| `9b314c0` | Stage 3: AMCL localization |
-| `7894860` | Stage 4: Nav2 navigation |
-| `0776fb4` | Stage 5: missions, README (**tag `v0.1`**) |
-| `0556bc0` | First version of the blocked-aisle layer |
-| `2d69c9a` | Stage 6: Docker and CI |
-| `28dab55` | Stage 8: camera check |
-| `783de4c` | Stage 7: improved layer, evaluated |
-| `2be1eb0` | Stage 9: evaluation, highlight reel, final README (**tag `v1.0`**) |
+| `09722d1` | Stage 3: AMCL localization |
+| `ec9f705` | Stage 4: Nav2 navigation |
+| `9fdd1ee` | Stage 5: missions, README (**tag `v0.1`**) |
+| `3415683` | First version of the blocked-aisle layer |
+| `01d3d84` | Stage 6: Docker and CI |
+| `f8ee3f4` | Stage 8: camera check |
+| `d6acff5` | Stage 7: improved layer, evaluated |
+| `929132e` | Stage 9: evaluation, highlight reel, final README (**tag `v1.0`**) |
+| `ce01239` | Report 2 |
+| (tag `v1.1`) | Fixes after the evaluation: phantom learning, occlusion, local static layer, forget on retry; evaluation rerun; future plan |
 
 Stage 8 was committed before Stage 7 finished, because the Stage 7 evaluation needed long simulation runs and Stage 8 could be built meanwhile.
 
@@ -180,7 +182,7 @@ Each launch file includes the one before it, so `mission.launch.py` starts every
 
 A clean-up script before and after each run stopped only processes carrying these settings.
 
-**Unit tests** (`colcon test`): 26 results, all passing. Section 8 lists them.
+**Unit tests** (`colcon test`): 28 results, all passing. Section 8 lists them.
 
 ---
 
@@ -461,18 +463,18 @@ docker run --rm amr0
 
 **Not yet run on GitHub:** the repository hasn't been pushed.
 
-### The unit tests (26 results)
+### The unit tests (28 results)
 
-`colcon test-result` counts 23 tests plus one wrapper entry for each of the three CMake packages.
+`colcon test-result` counts 25 tests plus one wrapper entry for each of the three CMake packages.
 
 | Package | Tests | What they protect |
 |---|---|---|
 | amr_gazebo | 4 | Wheel size and spacing match the controller; both wheels driven; laser resolution; the EKF (not the controller) owns the odom transform |
 | amr_navigation | 5 | Every footprint covers the real outline; stamped velocity on all four nodes; Nav2 uses the fused odometry; the map covers the warehouse; SLAM loop search can't jump between aisles |
 | amr_mission | 3 | Missions name real stations; every station clears racks by more than 8 cm; every shelf has its own label |
-| amr_costmap_plugins | 11 | The memory maths (section 9) |
+| amr_costmap_plugins | 13 | The memory maths (section 9) |
 
-The Docker build was checked when the layer had 8 tests (23 results in all); the 3 newer ones pass with `colcon test` in the development box.
+A from-scratch `docker build --no-cache` on 23 Dec ran all 28 and passed.
 
 ---
 
@@ -514,13 +516,15 @@ Layers run in order, so a layer sees everything the layers below it wrote. Two m
 
 **Every update (1 Hz), the layer does three things in order:**
 
-**1. Learn.** Every cell the layers below call lethal, where the saved map is free, is an *unexpected* obstacle. It goes into the memory. Two safeguards:
-- **Two sightings** (`min_hits: 2`) in separate updates are needed, so one noisy laser reading doesn't block an aisle.
+**1. Learn.** Every laser point that the layers below call lethal, where the saved map is free, is an *unexpected* obstacle. Four safeguards decide whether it goes into the memory:
+- **Close enough** (`learn_range: 4.0`): only points within 4 m of the robot count. Far beams graze racks at shallow angles and land in the wrong cell.
+- **A solid cluster** (`min_points: 3`): a memory cell is learned only if at least 3 unexpected points fall in it in one update. A crate face gives dozens per cell; a stray hit gives one.
+- **Several sightings** (`min_hits: 3`): that has to happen in 3 separate updates.
 - **20 cm margin** (`map_margin`): "free on the saved map" means free for 20 cm all round. AMCL's few centimetres of error make walls appear slightly shifted; without the margin, every wall edge would be remembered.
 
 **2. Unlearn.** A remembered spot counts as **seen free** when all of these hold:
 - it is within 3 m (`clear_range`) and in front of the laser (within ±1.9 rad; the laser sees ±2.06),
-- no rack or wall lies between it and the robot on the saved map (the layer walks the line between them),
+- no rack or wall lies between it and the robot on the saved map, and nothing solid lies between them in the live costmap (the layer walks the line between them). Without the live check, the robot standing behind a crate "saw" the crate's own far side as free, through the crate, and forgot it,
 - nothing in the costmap there is lethal now,
 - it lies inside this update's window (outside it, the grid is stale).
 
@@ -538,7 +542,7 @@ After 3 such updates (`clear_after`), the spot is forgotten: the pallet was move
 
 **`updateBounds` detail:** it reports the area covered by the memory now **plus** the area it painted last time. Without the second part, a forgotten blockage would never be repainted as free.
 
-### The tests (gtest, 11)
+### The tests (gtest, 13)
 
 `test/test_blocked_memory.cpp`, testing `BlockedMemory` alone:
 
@@ -555,6 +559,8 @@ After 3 such updates (`clear_after`), the spot is forgotten: the pallet was move
 | FreshBlockageIsBlockedThenOnlyExpensive | Lethal core for 7 minutes, then not |
 | ForgottenAfterBeingSeenFreeThreeTimes | The unlearning rule |
 | SightingInBetweenResetsTheFreeCount | A sighting restarts the count |
+| ScatteredHitsAreIgnored | Single points spread over many cells teach it nothing |
+| SolidObstacleIsLearned | A line of points (a crate face) is learned and blocks |
 
 ### The test scenario
 
@@ -569,7 +575,7 @@ Trip 4 is the one that shows whether the robot remembers. `tools/eval/blocked_ai
 
 ### First version, and why it was changed
 
-Report 1's plan said the remembered cost should stay **below lethal**, so that a wrong memory could never trap the robot. That version was built (commit `0556bc0`) and tested on four scenarios:
+Report 1's plan said the remembered cost should stay **below lethal**, so that a wrong memory could never trap the robot. That version was built (commit `3415683`) and tested on four scenarios:
 
 | Return trip | Stock Nav2 | First version |
 |---|---|---|
@@ -676,34 +682,88 @@ Each scenario is set by a **seed**, a number that fixes the random choices: whic
 
 ### Results
 
+The evaluation was run twice. The first run (22 Dec) showed a 0.5 cm closest approach, which led to the fixes in the next subsection. Both setups were then run again (23 Dec). These are the second run's numbers:
+
 | | Stock Nav2 | With memory layer |
 |---|---|---|
 | Trips reached (all legs) | 75/75 | 75/75 |
-| **Median return trip time** | 53.7 s | **42.8 s** (−20%) |
-| Mean return trip time | 53.4 s | 43.8 s |
-| **Median return trip distance** | 20.4 m | **16.5 m** |
-| Median extra distance, return vs outbound | +4.8 m | +0.1 m |
-| Return trips > 2 m longer than outbound | 20 of 25 | 4 of 25 |
-| Recoveries on return trips | 9 | 7 |
-| Smallest gap to anything, all trips | 3.5 cm | 0.5 cm |
+| **Median return trip time** | 52.3 s | **44.0 s** (−16%) |
+| Mean return trip time | 53.9 s | 44.1 s (−18%) |
+| **Median return trip distance** | 20.6 m | **17.4 m** |
+| Median extra distance, return vs outbound | +4.7 m | +0.1 m |
+| Return trips > 2 m longer than outbound | 19 of 25 | 6 of 25 |
+| Recoveries on return trips | 23 | 5 |
+| **Smallest gap to anything, all trips** | 5.7 cm | **15.3 cm** |
 | Trips with contact | 0 | 0 |
-| Median true stop error | 8.1 cm | 7.9 cm |
+| Median true stop error | 8.8 cm | 8.4 cm |
+
+The first run, for comparison: 42.8 s vs 53.7 s (−20%), smallest gap 0.5 cm with the layer and 3.5 cm without.
 
 ![Return trip time per scenario](results/stage9/return_trip_time.png)
 
-- **Faster in 22 of 25 scenarios**, by up to 27.5 s.
-- **Slower in 3**, all with A2 blocked, by 1.1–2.2 s. With A2 blocked and the robot coming from the outbound bays, stock Nav2's laser sees the crate straight down the aisle almost at once, so there is little to forget.
-- The biggest gains are with **A1 blocked**, where the crate is hidden behind rack B until the robot is in the aisle.
+- **Faster in 20 of 25 scenarios**: by a median of 12 s with A1 blocked and 5 s with A2 blocked, and up to 46 s.
+- **Slower in 5**, by 0.2–5.1 s. In four of them the crate was at x = 5.0, next to the gap in rack B. The shortest way round goes through that gap anyway, so both setups drove the same route (within 0.7 m) and there was nothing to save.
+- With **A2 blocked** and the robot coming from the outbound bays, stock Nav2's laser sees the crate straight down the aisle almost at once, so there is little to forget. With **A1 blocked** the crate is hidden behind rack B until the robot is in the aisle.
 
-![Paths, scenario 6](results/stage9/paths_seed6.png)
+![Paths, scenario 14](results/stage9/paths_seed14.png)
 
-Scenario 6: stock Nav2 (blue) drives up the east end towards aisle A1, sees the crate and turns back. With the layer (orange) the robot goes along A2 straight away.
+Scenario 14: stock Nav2 (blue) drives up to aisle A1, finds the crate, needs 21 recovery behaviours to turn round in the cross-gap (its 5.7 cm closest approach was there) and goes back. With the layer (orange) the robot goes along A2 straight away.
+
+### The near-contact, and what it uncovered
+
+The first run's closest approach, 0.5 cm, was in the memory run (scenario 23, outbound trip), at the entrance of narrow aisle A3. It was first put down to the controller cutting the corner. That was wrong, and checking it found two real bugs.
+
+**What actually happened.** Replaying the robot's track with its heading showed it entering A3 and then **turning on the spot** inside the 1.2 m aisle. The planner's route had flipped to the other way round. The fork tips sweep a circle of radius 0.51 m; the rack was 0.51 m away, behind the robot, where the laser can't see.
+
+**Why the route flipped.** The launch log showed the layer remembering 58 cells, later 77. The crate accounts for about 16. A small logger (every remembered cell the saved map says is free, with the robot's pose) showed where the rest came from: single stray laser hits. Beams grazing racks 3–6 m down an aisle, and the edges of objects the map had drawn slightly too small. Each was seen twice over a few seconds, which was all the old rule asked. These "phantom" blockages made the planner jump between routes.
+
+**Two other suspects, ruled out by test:**
+- *The robot pitching when it brakes*, tilting the laser into the floor: logged pitch stayed at 0.
+- *The scan arriving late* relative to the robot's pose while it turns, smearing walls into free space: spinning on the spot at up to 1 rad/s produced no phantom cells.
+
+**The second bug, found while fixing the first.** With the stricter learning rule, seed 0's memory dropped from 7 cells to 1 while the crate was still there. The robot, on the far side of the crate, "saw" the crate's hidden face as free, because the unlearning step checked only the saved map for things in the way, and the crate isn't on the saved map. Now the live costmap counts too.
+
+**Fixes:**
+
+| Fix | Where |
+|---|---|
+| Learn only clusters: ≥ 3 points in a cell in one update, within 4 m, in ≥ 3 updates | `blocked_memory.cpp` (`observeScan`), `blocked_aisle_layer.cpp`, `blocked_memory.yaml` |
+| Anything solid in the live costmap blocks the view when unlearning | `blocked_aisle_layer.cpp` (`inClearView`) |
+| The local costmap includes the saved map (a static layer), so the controller's check before turning on the spot knows about racks behind the robot | `nav2_params.yaml` |
+| After a failed attempt the mission runner clears the costmaps **and** asks the layer to forget | `mission_runner.py` |
+
+The local costmap change affects stock Nav2 too, so both setups were run again. In the second run the most cells remembered at once was 23.
+
+### The layer's failure mode, tested
+
+`tools/tests/stale_memory_test.py` sets up the worst case. A crate is put across aisle A1
+exactly where the robot must stand to serve shelf A-3S. The robot looks at it from both
+sides, so the memory covers the station. Then the robot is moved to outbound bay 1, the
+crate is removed out of its sight, the costmaps are cleared, and the mission runner is
+sent to A-3S (two attempts, as in normal missions).
+
+| | Old runner (no forgetting) | New runner |
+|---|---|---|
+| Result | **FAILED** after 2 attempts, 37 s | **Reached A-3S** on attempt 2, 47 s |
+| What happened | The planner found no path ("failed to create plan"), recovery behaviours ran, and clearing the costmaps didn't help, because the layer keeps its memory through a clear | Attempt 1 failed the same way; the runner cleared the costmaps **and the memory**; attempt 2 planned and drove there |
+| Distance driven | 0.7 m (recovery moves only) | 8.4 m |
+
+Without the fix the shelf would have stayed unreachable until the memory faded (about 7
+minutes). The cost of the fix: if the crate really were still there, the robot would drive
+to it, see it again and relearn it. That is the stock Nav2 behaviour, so forgetting never
+does worse than having no layer.
+
+This is handled by the mission runner, not inside Nav2: a goal sent straight from RViz still
+waits for the memory to fade. A behaviour-tree node that calls the forget service is in the
+[future plan](future-plan.md). One more thing the test showed: while the robot is being
+teleported, the memory picks up extra cells (up to 55), most likely because the laser and
+the robot's estimated position briefly disagree. Real driving has no teleports.
 
 ### Honest notes
 
-- **The 4 memory trips that were > 2 m longer than outbound** were A2-blocked scenarios where the outbound trip used narrow aisle A3 and the return trip chose A1. Both avoid the crate; the planner preferred a different way round. Not the memory failing.
-- **The 0.5 cm closest approach** (memory run, scenario 23, outbound trip) was at the west entrance of narrow aisle A3, before any clear, so the layer played no part. That corner gave the tightest moments in Stage 4 too: the controller cuts it when steering into a 1.2 m aisle at an angle.
-- **Only the case the layer was built for was tested.** Its failure mode was not: a remembered spot the robot can't look at stays forbidden for about 7 minutes.
+- **The 6 memory trips more than 2 m longer than outbound** were A2-blocked scenarios, 2.1–3.0 m longer. The outbound and return trips took different ways round the same crate. Not the memory failing.
+- **The gain fell from 20% to 16%** because the layer now learns less, and because the stock robot changed too.
+- **Why the layer was a few seconds slower** in the four x = 5.0 scenarios was not investigated.
 
 ### Tools
 
@@ -755,6 +815,8 @@ The two are cut to the same moments by file time stamps and placed side by side.
 | 9 | About 1 start in 5 hung at *"failed to send response … (timeout)"* | Fast DDS, ROS's default messaging layer, losing service replies. Most likely causes: shared-memory files left by killed processes, and heavy load | The test runs use Cyclone DDS (`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`), installed in the `nav2-amr` box only. No hang since | Lifecycle start-up depends on services; the messaging layer is part of the system |
 | 10 | First navigation runs failed to start | Two simulators running (leftovers) plus builds at the same time | Clean-up script before and after every run, stopping only test processes | |
 | 11 | The "went into the blocked aisle" measure counted part of the legitimate detour | It measured any distance inside the aisle | Replaced with distance past the gap, and the return − outbound distance | Check that a metric measures what its name says |
+| 12 | 0.5 cm closest approach at the A3 entrance (evaluation, first run) | Not corner-cutting: the layer learned 58–77 phantom cells from stray laser hits, the route flipped, and the robot turned on the spot in the aisle with a rack in the laser's blind spot | Learn only clusters (≥ 3 points per cell, within 4 m, in ≥ 3 updates); static layer in the local costmap. Closest approach 0.5 → 15.3 cm | Replay the track before naming a cause; a plausible story is not a diagnosis |
+| 13 | Crate forgotten while it was still there | Unlearning checked only the saved map for things in the way, so the crate's hidden face looked free from behind | The live costmap also blocks the view | Test the forgetting rule from every side, not just the front |
 
 ---
 
@@ -772,9 +834,9 @@ The two are cut to the same moments by file time stamps and placed side by side.
 | 6 | Docker | Builds with tests passing; runs a mission headless and exits |
 | 7 | Planner probe after a clear | Stock routes through the crate; layer routes round |
 | 8 | Labels | 6/6 standing, 5/5 driving; wrong shelf caught |
-| 9 | Return trip after a clear | Median 42.8 s vs 53.7 s (−20%), 16.5 m vs 20.4 m |
+| 9 | Return trip after a clear | Median 44.0 s vs 52.3 s (−16%), 17.4 m vs 20.6 m; closest approach 15.3 cm |
 | 9 | Trips reached, contacts | 150/150, 0 |
-| — | Unit tests | 26 results, all passing |
+| — | Unit tests | 28 results, all passing |
 
 Raw data for every stage: `docs/results/`.
 
@@ -820,8 +882,8 @@ docker run --rm amr0
 ## 16. Known limits
 
 - **Simulation only.** Flat floor, no people, perfect lighting, wheels that barely slip.
-- **The A3 entrance is tight.** The controller cuts that corner; the closest approach was 0.5 cm. A slower approach near obstacles or a slightly larger footprint would add margin.
-- **The layer's failure mode is untested.** A remembered spot the robot can't look at stays forbidden for about 7 minutes. If it is the only way to a shelf, that shelf is unreachable until the memory fades or the forget service is called.
+- **Turning on the spot in a narrow aisle is the tightest thing the robot does.** The fork tips sweep 0.51 m; the A3 aisle leaves 0.6 m each side. The controller now checks that turn against the saved map, but a moved rack it can't see would not be caught.
+- **The layer's failure mode is handled by the mission runner, not by Nav2 itself.** A plain Nav2 goal sent from RViz still waits for the memory to fade. A custom behaviour-tree node that calls the forget service is in the [future plan](future-plan.md).
 - **Only one kind of obstacle tested:** a crate across the whole aisle. A half-blocked aisle, or many small obstacles, were not.
 - **Label check confirms which shelf, not alignment.** The marker's pose in the picture could also measure how well the forks line up.
 - **Labels are clean.** Dirt, tears and glare were not tested.
@@ -869,7 +931,7 @@ A tree of small steps that decides what Nav2 does next. When planning or followi
 A node that starts unconfigured and is configured and activated in order by a manager, so dependencies are ready first.
 
 **How does your costmap layer decide something is a blockage?**
-It is lethal in the layers below, the saved map is free there with a 20 cm margin, and it was seen in two separate updates.
+It is lethal in the layers below, the saved map is free there with a 20 cm margin, and at least 3 points of it fell in one 25 cm cell, within 4 m of the robot, in 3 separate updates. Single stray hits are ignored.
 
 **Why did the first version fail?**
 Its cost was below lethal. NavFn prices a cost-200 cell at about 4 free cells, so crossing the patch cost about as much as the 3–5 m detour, and the planner often went through.
@@ -886,8 +948,11 @@ Nav2 only redraws the area a layer reports. Without it, a forgotten blockage wou
 **Why does the layer run before inflation?**
 So remembered blockages are inflated like any obstacle and the robot keeps a distance from them.
 
-**How do you know the 20% isn't luck?**
-The same 25 seeds ran in both setups, so each scenario is compared with itself. It was faster in 22 of 25, and the 3 slower ones are explained by where the crate is visible from.
+**How do you know the 16% isn't luck?**
+The same 25 seeds ran in both setups, so each scenario is compared with itself. It was faster in 20 of 25; in 4 of the 5 slower ones both setups drove the same route, so there was nothing to gain.
+
+**What was the 0.5 cm near-miss?**
+Phantom blockages learned from stray laser hits made the route flip inside a narrow aisle, and the robot turned on the spot with a rack behind it, in the laser's blind spot. Fixed by learning only clusters of points and by giving the local costmap the saved map.
 
 **Why medians?**
 One unusually long trip shifts the mean a lot and the median little.
@@ -902,7 +967,7 @@ Rendering a camera is expensive. Lazy means Gazebo only renders it while somethi
 It copies only `package.xml` files before installing dependencies, so changing code doesn't redo the slow install layer.
 
 **What does CI test, and what doesn't it?**
-It builds everything and runs the 26 unit tests on every push. It doesn't run the simulation: no GPU, and it takes minutes.
+It builds everything and runs the 28 unit tests on every push. It doesn't run the simulation: no GPU, and it takes minutes.
 
 **Why did start-ups hang, and how did you find it?**
 Lifecycle start-up depends on service replies, and Fast DDS was dropping them under load and with stale shared-memory files. The error named the failed reply; switching the messaging layer to Cyclone DDS removed the hangs.

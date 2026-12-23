@@ -43,7 +43,8 @@ public:
 
 private:
   bool freeOnSavedMap(double x, double y) const;
-  bool inClearView(double x, double y) const;   // close, in front of the laser, no rack between
+  // Close, in front of the laser, and nothing (mapped or seen now) between robot and spot.
+  bool inClearView(const nav2_costmap_2d::Costmap2D & grid, double x, double y) const;
   void onMap(nav_msgs::msg::OccupancyGrid::ConstSharedPtr map);
 
   std::unique_ptr<BlockedMemory> memory_;
@@ -53,6 +54,7 @@ private:
   mutable std::mutex mutex_;
   double now_ = 0.0;
   double map_margin_ = 0.2;   // metres of clear saved map needed round a new obstacle
+  double learn_range_ = 4.0;  // metres: only learn obstacles this close (far hits are unreliable)
   double clear_range_ = 3.0;  // metres: how close a remembered spot must be to be "seen free"
   double clear_fov_ = 1.9;    // radians either side of straight ahead (laser sees 2.06)
   double robot_x_ = 0, robot_y_ = 0, robot_yaw_ = 0;

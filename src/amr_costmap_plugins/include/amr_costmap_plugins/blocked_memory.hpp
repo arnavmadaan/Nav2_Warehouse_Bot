@@ -2,8 +2,9 @@
 // be unit-tested on its own. The costmap layer (blocked_aisle_layer.hpp) wraps it.
 //
 // Each observation of an unexpected obstacle is stored in a coarse cell (default 0.25 m).
-// A cell counts once it has been seen in `min_hits` separate updates (so one noisy laser
-// reading doesn't block an aisle). Its cost then fades with time since it was last seen:
+// observeScan() only takes a cell that holds at least `min_points` obstacle points in one
+// update (a solid thing, not a stray beam), and a cell counts once it has been seen in
+// `min_hits` separate updates (so a passing glitch doesn't block an aisle). Its cost then fades with time since it was last seen:
 //
 //     cost = max_cost * exp(-(now - last_seen) / decay_time)
 //
@@ -23,6 +24,7 @@
 #include <limits>
 #include <map>
 #include <utility>
+#include <vector>
 
 namespace amr_costmap_plugins
 {
@@ -32,7 +34,8 @@ struct MemoryParams
   double decay_time = 600.0;    // seconds for the cost to fall to 37% (1/e)
   double radius = 1.0;          // metres the cost spreads around each remembered cell
   uint8_t max_cost = 200;       // must stay below 253
-  int min_hits = 2;             // separate updates a cell must be seen in before it counts
+  int min_hits = 3;             // separate updates a cell must be seen in before it counts
+  int min_points = 3;           // obstacle points one cell needs in one update (observeScan)
   double cell_size = 0.25;      // metres; memory is coarser than the costmap
   double forget_below = 1.0;    // drop a cell once its cost would fall below this
   double core_radius = 0.35;    // metres round a cell that count as blocked while fresh
@@ -48,6 +51,12 @@ public:
   // An unexpected obstacle was seen at world point (x, y) during the update at time t.
   // Several points in one update count as one hit per cell.
   void observe(double x, double y, double t);
+
+  // All the unexpected obstacle points of one update. Only cells holding at least
+  // `min_points` of them are observed: scattered single hits (a beam glancing off a rack
+  // far away, the edge of something the map drew a little small) are ignored.
+  // Returns how many cells were observed.
+  size_t observeScan(const std::vector<std::pair<double, double>> & points, double t);
 
   // The spot (x, y) was in clear view during the update at time t and nothing was there.
   // After `clear_after` such updates (with no sighting in between) the cell is forgotten.

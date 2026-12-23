@@ -132,3 +132,31 @@ TEST(BlockedMemory, SightingInBetweenResetsTheFreeCount)
   m.seenFree(5.1, 0.1, 5.0);
   EXPECT_TRUE(m.remembers(5.1, 0.1));
 }
+
+TEST(BlockedMemory, ScatteredHitsAreIgnored)
+{
+  MemoryParams p = params();
+  p.min_points = 3;
+  BlockedMemory m(p);
+  // Two stray points in one cell, one in another: none is a solid obstacle.
+  const std::vector<std::pair<double, double>> stray{{5.01, 0.01}, {5.2, 0.2}, {7.1, 1.1}};
+  EXPECT_EQ(m.observeScan(stray, 1.0), 0u);
+  EXPECT_EQ(m.observeScan(stray, 2.0), 0u);
+  EXPECT_EQ(m.size(), 0u);
+}
+
+TEST(BlockedMemory, SolidObstacleIsLearned)
+{
+  MemoryParams p = params();
+  p.min_points = 3;
+  BlockedMemory m(p);
+  // A crate face: a line of points 5 cm apart across x = 5.1.
+  std::vector<std::pair<double, double>> face;
+  for (int k = 0; k < 10; ++k) {
+    face.emplace_back(5.1, 0.01 + 0.05 * k);
+  }
+  EXPECT_EQ(m.observeScan(face, 1.0), 2u);   // y 0..0.5 spans two 0.25 m cells
+  m.observeScan(face, 2.0);
+  EXPECT_EQ(m.confirmed(), 2u);
+  EXPECT_TRUE(m.blocked(5.1, 0.1, 2.0));
+}

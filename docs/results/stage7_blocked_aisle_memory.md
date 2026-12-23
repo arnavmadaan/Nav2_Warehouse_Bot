@@ -15,13 +15,17 @@ static_layer -> obstacle_layer -> blocked_aisle_layer -> inflation_layer
 
 Every costmap update (1 Hz) it:
 
-1. **Learns.** A cell the layers below call lethal, where the saved map is clear for 20 cm
-   round it, is an *unexpected* obstacle. It goes into the memory (0.25 m cells) once it
-   has been seen in two separate updates, so a single noisy laser reading doesn't count.
-   The 20 cm margin matters: a few cm of localization error makes walls look slightly
-   moved, and without it every wall edge would be remembered.
+1. **Learns.** A laser point the layers below call lethal, within 4 m of the robot, where
+   the saved map is clear for 20 cm round it, is an *unexpected* obstacle. A 0.25 m memory
+   cell is learned only if at least 3 such points land in it in one update, and only once
+   that has happened in 3 separate updates. A crate face gives dozens of points per cell; a
+   stray laser hit gives one. (The first version learned any single point seen twice, and
+   that went wrong: see *Fixes after the evaluation*.) The 20 cm margin matters: a few cm
+   of localization error makes walls look slightly moved, and without it every wall edge
+   would be remembered.
 2. **Unlearns.** A remembered spot that is within 3 m, in front of the laser, with no rack
-   between it and the robot on the saved map, and is empty now, counts as *seen free*.
+   between it and the robot on the saved map or in the live costmap, and is empty now,
+   counts as *seen free*.
    Three such updates and it is forgotten: the pallet was moved.
 3. **Paints.** The remembered blockage is lethal while the memory is fresh (strength
    ≥ 0.5, about 7 minutes after it was last seen), with a fading, non-lethal cost spread
@@ -32,8 +36,8 @@ Nav2's "clear costmap" calls `reset()` on every layer; this layer keeps its memo
 that (`isClearable()` is false). A service, `/global_costmap/blocked_aisle_layer/forget`,
 wipes it on request.
 
-The memory maths is plain C++ with no ROS (`blocked_memory.{hpp,cpp}`) and has 11 gtests:
-two sightings needed, never above lethal, fades on time, refreshes when seen again, spreads
+The memory maths is plain C++ with no ROS (`blocked_memory.{hpp,cpp}`) and has 13 gtests:
+scattered hits ignored, a solid obstacle learned, several sightings needed, never above lethal, fades on time, refreshes when seen again, spreads
 and stops at 1 m, prunes, forgets on request, blocked only while fresh, forgotten after
 three clear views, and a sighting resets the clear count.
 
@@ -96,6 +100,50 @@ Return trip after the clear:
 Stock Nav2 heads for the blocked aisle, sees the crate from the end of the aisle or from
 the gap in rack B, and turns round. With the layer the robot goes the right way from the
 start. The 25-scenario evaluation is in [Stage 9](stage9_evaluation.md).
+
+## Fixes after the evaluation
+
+The first 50-scenario evaluation ([Stage 9](stage9_evaluation.md)) had a 0.5 cm closest
+approach with the layer on. Tracing it found two bugs in this layer:
+
+- **Phantom blockages.** The old rule (any lethal point, seen in two updates) learned
+  single stray laser hits: beams grazing racks far down an aisle, and the edges of objects
+  the map drew slightly small. Up to 77 cells were remembered where the crate accounts for
+  about 16. They made the planner's route flip, and once the robot turned on the spot
+  inside narrow aisle A3 with a rack in the laser's blind spot. Now a cell needs a cluster
+  of at least 3 points in one update, within 4 m, in 3 updates (`min_points`,
+  `learn_range`, `min_hits`). The most remembered in the rerun was 23.
+- **Forgetting a crate by looking at its back.** From behind the crate, its hidden face
+  counted as "seen free", because only the saved map was checked for things in the way.
+  The live costmap now blocks the view too.
+
+Also, outside the layer: the local costmap now includes the saved map, so the controller
+knows about racks behind the robot when it turns on the spot.
+
+## The failure mode: a blockage that went away out of sight
+
+`tools/tests/stale_memory_test.py` sets up the worst case. A crate is put across aisle A1
+exactly where the robot must stand to serve shelf A-3S. The robot looks at it from both
+sides, so the memory covers the station. Then the robot is moved to outbound bay 1, the
+crate is removed out of its sight, the costmaps are cleared, and the mission runner is
+sent to A-3S (two attempts, as in normal missions).
+
+| | Old runner (no forgetting) | New runner |
+|---|---|---|
+| Result | **FAILED** after 2 attempts, 37 s | **Reached A-3S** on attempt 2, 47 s |
+| What happened | The planner found no path ("failed to create plan"), recovery behaviours ran, and clearing the costmaps didn't help, because the layer keeps its memory through a clear | Attempt 1 failed the same way; the runner cleared the costmaps **and the memory**; attempt 2 planned and drove there |
+| Distance driven | 0.7 m (recovery moves only) | 8.4 m |
+
+Without the fix the shelf would have stayed unreachable until the memory faded (about 7
+minutes). The cost of the fix: if the crate really were still there, the robot would drive
+to it, see it again and relearn it. That is the stock Nav2 behaviour, so forgetting never
+does worse than having no layer.
+
+This is handled by the mission runner, not inside Nav2: a goal sent straight from RViz still
+waits for the memory to fade. A behaviour-tree node that calls the forget service is in the
+[future plan](../future-plan.md). One more thing the test showed: while the robot is being
+teleported, the memory picks up extra cells (up to 55), most likely because the laser and
+the robot's estimated position briefly disagree. Real driving has no teleports.
 
 ## Footage
 

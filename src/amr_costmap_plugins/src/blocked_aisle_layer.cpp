@@ -25,7 +25,9 @@ void BlockedAisleLayer::onInitialize()
   declareParameter("decay_time", rclcpp::ParameterValue(600.0));
   declareParameter("radius", rclcpp::ParameterValue(1.0));
   declareParameter("max_cost", rclcpp::ParameterValue(200));
-  declareParameter("min_hits", rclcpp::ParameterValue(2));
+  declareParameter("min_hits", rclcpp::ParameterValue(3));
+  declareParameter("min_points", rclcpp::ParameterValue(3));
+  declareParameter("learn_range", rclcpp::ParameterValue(4.0));
   declareParameter("cell_size", rclcpp::ParameterValue(0.25));
   declareParameter("map_margin", rclcpp::ParameterValue(0.2));
   declareParameter("core_radius", rclcpp::ParameterValue(0.35));
@@ -42,6 +44,8 @@ void BlockedAisleLayer::onInitialize()
   node->get_parameter(name_ + ".radius", p.radius);
   node->get_parameter(name_ + ".max_cost", max_cost);
   node->get_parameter(name_ + ".min_hits", p.min_hits);
+  node->get_parameter(name_ + ".min_points", p.min_points);
+  node->get_parameter(name_ + ".learn_range", learn_range_);
   node->get_parameter(name_ + ".cell_size", p.cell_size);
   node->get_parameter(name_ + ".map_margin", map_margin_);
   node->get_parameter(name_ + ".core_radius", p.core_radius);
@@ -109,7 +113,8 @@ bool BlockedAisleLayer::freeOnSavedMap(double x, double y) const
   return true;
 }
 
-bool BlockedAisleLayer::inClearView(double x, double y) const
+bool BlockedAisleLayer::inClearView(
+  const nav2_costmap_2d::Costmap2D & grid, double x, double y) const
 {
   const double dx = x - robot_x_, dy = y - robot_y_;
   const double d = std::hypot(dx, dy);
@@ -120,7 +125,8 @@ bool BlockedAisleLayer::inClearView(double x, double y) const
   if (std::fabs(bearing) > clear_fov_) {
     return false;
   }
-  // Walk the line robot -> spot on the saved map: any rack or wall on it blocks the view.
+  // Walk the line robot -> spot: a rack or wall on the saved map, or anything the laser
+  // sees now (the obstacle itself, seen from its far side), blocks the view.
   const auto & info = map_->info;
   const int n = static_cast<int>(std::ceil(d / (info.resolution * 0.5)));
   for (int k = 1; k < n - 2; ++k) {
@@ -131,6 +137,10 @@ bool BlockedAisleLayer::inClearView(double x, double y) const
       return false;
     }
     if (map_->data[j * info.width + i] >= 50) {
+      return false;
+    }
+    unsigned int gi, gj;
+    if (grid.worldToMap(px, py, gi, gj) && grid.getCost(gi, gj) == LETHAL_OBSTACLE) {
       return false;
     }
   }
@@ -177,8 +187,10 @@ void BlockedAisleLayer::updateCosts(
   }
   std::lock_guard<std::mutex> lock(mutex_);
 
-  // 1. Learn: lethal cells from the layers below that the saved map says are free.
-  int lethal = 0, learned = 0;
+  // 1. Learn: lethal cells from the layers below that the saved map says are free, close
+  //    enough to the robot to trust; the memory keeps only solid clusters of them.
+  int lethal = 0;
+  std::vector<std::pair<double, double>> unexpected;
   for (int j = min_j; j < max_j; ++j) {
     for (int i = min_i; i < max_i; ++i) {
       if (grid.getCost(i, j) != LETHAL_OBSTACLE) {
@@ -187,12 +199,12 @@ void BlockedAisleLayer::updateCosts(
       ++lethal;
       double x, y;
       grid.mapToWorld(i, j, x, y);
-      if (freeOnSavedMap(x, y)) {
-        memory_->observe(x, y, now_);
-        ++learned;
+      if (std::hypot(x - robot_x_, y - robot_y_) <= learn_range_ && freeOnSavedMap(x, y)) {
+        unexpected.emplace_back(x, y);
       }
     }
   }
+  const size_t learned = memory_->observeScan(unexpected, now_);
 
   // 2. Unlearn: remembered spots in clear view with nothing lethal there now. Must look at
   //    the grid before step 3 paints the memory onto it.
@@ -200,7 +212,7 @@ void BlockedAisleLayer::updateCosts(
   if (map_) {
     std::vector<std::pair<double, double>> seen_free;
     memory_->forEach(now_, [&](double cx, double cy, double) {
-        if (!inClearView(cx, cy)) {
+        if (!inClearView(grid, cx, cy)) {
           return;
         }
         unsigned int i0, j0, i1, j1;
@@ -263,7 +275,7 @@ void BlockedAisleLayer::updateCosts(
       }
     });
   RCLCPP_DEBUG(
-    logger_, "%s: bounds [%d,%d]x[%d,%d] lethal %d new %d remembered %zu map %s painted x %.2f..%.2f",
+    logger_, "%s: bounds [%d,%d]x[%d,%d] lethal %d new cells %zu remembered %zu map %s painted x %.2f..%.2f",
     name_.c_str(), min_i, max_i, min_j, max_j, lethal, learned, memory_->size(),
     map_ ? "yes" : "NO", lo_x, hi_x);
   painted_ = lo_x <= hi_x;

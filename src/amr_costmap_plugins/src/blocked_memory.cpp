@@ -29,6 +29,22 @@ void BlockedMemory::observe(double x, double y, double t)
   c.free_updates = 0;             // seen again: start counting "seen free" from scratch
 }
 
+size_t BlockedMemory::observeScan(const std::vector<std::pair<double, double>> & points, double t)
+{
+  std::map<Key, int> count;
+  for (const auto & [x, y] : points) {
+    count[key(x, y)]++;
+  }
+  size_t n = 0;
+  for (const auto & [k, c] : count) {
+    if (c >= params_.min_points) {
+      observe((k.first + 0.5) * params_.cell_size, (k.second + 0.5) * params_.cell_size, t);
+      ++n;
+    }
+  }
+  return n;
+}
+
 void BlockedMemory::seenFree(double x, double y, double t)
 {
   auto it = cells_.find(key(x, y));
