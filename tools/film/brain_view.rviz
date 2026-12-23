@@ -1,0 +1,122 @@
+# Film layout: follows the robot in 3D, no panels. For the video (tools/film).
+Panels: []
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Map
+      Name: Map
+      Enabled: true
+      Topic:
+        Value: /map
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        Depth: 1
+    - Class: rviz_default_plugins/Map
+      Name: Global costmap
+      Enabled: true
+      Color Scheme: costmap
+      Alpha: 0.55
+      Draw Behind: false
+      Topic:
+        Value: /global_costmap/costmap
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        Depth: 1
+    - Class: rviz_default_plugins/Map
+      Name: Local costmap
+      Enabled: true
+      Color Scheme: costmap
+      Alpha: 0.6
+      Topic:
+        Value: /local_costmap/costmap
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
+        Depth: 1
+    - Class: nav2_rviz_plugins/ParticleCloud
+      Name: Particles (AMCL)
+      Enabled: true
+      Topic:
+        Value: /particle_cloud
+        Reliability Policy: Best Effort
+        Depth: 5
+      Color: 0; 180; 255
+      Shape: Arrow (Flat)
+      Min Arrow Length: 0.12
+      Max Arrow Length: 0.3
+    - Class: rviz_default_plugins/Path
+      Name: Planned route
+      Enabled: true
+      Topic:
+        Value: /plan
+      Color: 255; 176; 32
+      Line Style: Billboards
+      Line Width: 0.07
+    - Class: rviz_default_plugins/Polygon
+      Name: Footprint
+      Enabled: true
+      Topic:
+        Value: /local_costmap/published_footprint
+      Color: 255; 200; 0
+    - Class: rviz_default_plugins/RobotModel
+      Name: RobotModel
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        History Policy: Keep Last
+        Depth: 1
+    - Class: rviz_default_plugins/LaserScan
+      Name: Laser
+      Enabled: true
+      Topic:
+        Value: /scan
+        Reliability Policy: Best Effort
+        Depth: 5
+      Style: Flat Squares
+      Size (m): 0.07
+      Color Transformer: FlatColor
+      Color: 60; 230; 255
+    - Class: rviz_default_plugins/Pose
+      Name: Goal
+      Enabled: true
+      Topic:
+        Value: /goal_pose
+      Shape: Arrow
+      Color: 255; 0; 200
+      Shaft Length: 0.5
+      Shaft Radius: 0.05
+      Head Length: 0.2
+      Head Radius: 0.12
+  Global Options:
+    Fixed Frame: map
+    Background Color: 10; 11; 14
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/SetInitialPose
+      Topic:
+        Value: /initialpose
+    - Class: rviz_default_plugins/SetGoal
+      Topic:
+        Value: /goal_pose
+  Views:
+    Current:
+      Class: rviz_default_plugins/ThirdPersonFollower
+      Target Frame: base_link
+      Distance: 6.5
+      Focal Point:
+        X: 1.2
+        Y: 0
+        Z: 0
+      Pitch: 0.62
+      Yaw: 3.6
+      Near Clip Distance: 0.01
+      Value: ThirdPersonFollower (rviz_default_plugins)
+Window Geometry:
+  Width: 1920
+  Height: 1080
+  X: 0
+  Y: 0
+  Hide Left Dock: true
+  Hide Right Dock: true

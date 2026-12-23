@@ -92,4 +92,48 @@
       </imu>
     </sensor>
   </gazebo>
+
+  <!-- 7. FILM CAMERAS (only with AMR_FILM=true): ride along with the robot for video.
+       1920x1080 at 25 per second; recorded by tools/film/cameras.py.
+       pov sits where the real camera is, so the video can show what it sees, sharp. -->
+  <xacro:arg name="film" default="false"/>
+  <xacro:if value="$(arg film)">
+    <gazebo reference="base_link">
+      <sensor name="film_chase" type="camera">
+        <pose>-2.1 0.35 1.25 0 0.3599 -0.1391</pose>
+        <topic>film/chase</topic><update_rate>25</update_rate><always_on>true</always_on>
+        <camera><horizontal_fov>1.0821</horizontal_fov>
+          <image><width>1920</width><height>1080</height><format>R8G8B8</format><anti_aliasing>4</anti_aliasing></image>
+          <clip><near>0.05</near><far>60</far></clip></camera>
+      </sensor>
+      <sensor name="film_lead" type="camera">
+        <pose>1.85 -0.25 0.55 0 0.1067 3.0073</pose>
+        <topic>film/lead</topic><update_rate>25</update_rate><always_on>true</always_on>
+        <camera><horizontal_fov>1.0123</horizontal_fov>
+          <image><width>1920</width><height>1080</height><format>R8G8B8</format><anti_aliasing>4</anti_aliasing></image>
+          <clip><near>0.05</near><far>60</far></clip></camera>
+      </sensor>
+      <sensor name="film_crane" type="camera">
+        <pose>-1.2 0.0 3.3 0 0.9035 0.0000</pose>
+        <topic>film/crane</topic><update_rate>25</update_rate><always_on>true</always_on>
+        <camera><horizontal_fov>1.2217</horizontal_fov>
+          <image><width>1920</width><height>1080</height><format>R8G8B8</format><anti_aliasing>4</anti_aliasing></image>
+          <clip><near>0.05</near><far>60</far></clip></camera>
+      </sensor>
+      <sensor name="film_profile" type="camera">
+        <pose>0.15 1.45 0.38 0 0.0548 -1.6739</pose>
+        <topic>film/profile</topic><update_rate>25</update_rate><always_on>true</always_on>
+        <camera><horizontal_fov>1.0472</horizontal_fov>
+          <image><width>1920</width><height>1080</height><format>R8G8B8</format><anti_aliasing>4</anti_aliasing></image>
+          <clip><near>0.05</near><far>60</far></clip></camera>
+      </sensor>
+      <sensor name="film_pov" type="camera">
+        <pose>-0.182 0 0.502 0 0.6109 3.1416</pose>
+        <topic>film/pov</topic><update_rate>25</update_rate><always_on>true</always_on>
+        <camera><horizontal_fov>1.22</horizontal_fov>
+          <image><width>1920</width><height>1080</height><format>R8G8B8</format><anti_aliasing>4</anti_aliasing></image>
+          <clip><near>0.05</near><far>60</far></clip></camera>
+      </sensor>
+    </gazebo>
+  </xacro:if>
 </robot>

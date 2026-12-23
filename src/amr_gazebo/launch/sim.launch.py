@@ -8,7 +8,7 @@ from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunch
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import Command, EnvironmentVariable, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -18,7 +18,10 @@ def generate_launch_description():
     model = os.path.join(share, 'urdf', 'amr_sim.urdf.xacro')
     world = PathJoinSubstitution([share, 'worlds', [LaunchConfiguration('world'), '.sdf']])
     controllers = os.path.join(share, 'config', 'controllers.yaml')
-    description = ParameterValue(Command(['xacro ', model]), value_type=str)
+    # AMR_FILM=true adds ride-along cameras for filming (see tools/film/cameras.py).
+    description = ParameterValue(
+        Command(['xacro ', model, ' film:=', EnvironmentVariable('AMR_FILM', default_value='false')]),
+        value_type=str)
 
     # 1. The simulator (physics only) and its window, as two separate programs.
     server = IncludeLaunchDescription(
