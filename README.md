@@ -104,7 +104,7 @@ docker/, .github/       container build and CI
 | 3 | Localization (AMCL) | done |
 | 4 | Autonomous navigation | done |
 | 5 | Missions | done (v0.1) |
-| 6 | Docker and CI | done (CI runs once the repo is on GitHub) |
+| 6 | Docker and CI | done (CI passing on GitHub) |
 | 7 | Custom C++ costmap layer: blocked-aisle memory | done |
 | 8 | Camera check of shelf labels | done |
 | 9 | Evaluation, 50 scenarios | done (v1.0); rerun after fixes (v1.1) |

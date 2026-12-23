@@ -38,7 +38,7 @@ rosdep install, `colcon build`, `colcon test`, `colcon test-result --verbose`.
 The same steps the Docker build runs (and passed) above. The full simulation is not run
 in CI: GitHub's runners have no GPU and a mission takes minutes.
 
-Not yet run on GitHub: the repository hasn't been pushed.
+First run on GitHub on 23 Dec 2026: passed (build and all 28 tests, about 3 minutes).
 
 ## The unit tests
 
