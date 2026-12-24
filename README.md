@@ -13,9 +13,9 @@ robot_localization, OpenCV. One-minute tour: [`media/amr0_highlights_60s.mp4`](m
 |---|---|---|
 | Builds a map | 15 × 10 m warehouse mapped by driving one lap; checkpoints within 12 cm | SLAM Toolbox position vs Gazebo ground truth |
 | Knows where it is | Within 1–11 cm on a full lap; recovers after being picked up and moved | AMCL vs ground truth ([Stage 3](docs/results/stage3_localization.md)) |
-| Drives itself | 10/10 goals through 1.2 m aisles, never touching anything; stops 2–13 cm from target | True clearance and stop error from Gazebo ([Stage 4](docs/results/stage4_navigation.md)) |
+| Drives itself | Through 1.2 m aisles without touching anything. Two 10-goal runs: 10/10 reached with a 15 cm goal tolerance (stops 10–22 cm from target), 9/10 with a 6 cm tolerance (stops 2–13 cm) | True clearance and stop error from Gazebo ([Stage 4](docs/results/stage4_navigation.md)) |
 | Runs missions | 42/42 shelf stops in 10 missions, all on the first attempt | Mission log CSV ([Stage 5](docs/results/stage5_missions.md)) |
-| Remembers blocked aisles | Own C++ costmap layer: return trips 16% faster (median 44.0 s vs 52.3 s) and 3.2 m shorter after a costmap clear, 50 paired scenarios, 150/150 trips, no contact, closest approach 15 cm | Ground truth, same seeds with and without ([Stage 7](docs/results/stage7_blocked_aisle_memory.md), [Stage 9](docs/results/stage9_evaluation.md)) |
+| Remembers blocked aisles | Own C++ costmap layer: return trips 16% faster (median 44.0 s vs 52.3 s) and 3.2 m shorter after a costmap clear, 25 paired scenarios (50 runs), 150/150 trips, no contact, closest approach 15 cm | Ground truth, same seeds with and without ([Stage 7](docs/results/stage7_blocked_aisle_memory.md), [Stage 9](docs/results/stage9_evaluation.md)) |
 | Checks the shelf | Camera reads the shelf's ArUco label: 5/5 confirmed on missions, a wrong shelf caught | Mission log ([Stage 8](docs/results/stage8_camera_check.md)) |
 | Builds and tests anywhere | `docker build` runs all 28 unit tests; `docker run` runs a mission headless | [Stage 6](docs/results/stage6_docker_ci.md) |
 
@@ -107,7 +107,7 @@ docker/, .github/       container build and CI
 | 6 | Docker and CI | done (CI passing on GitHub) |
 | 7 | Custom C++ costmap layer: blocked-aisle memory | done |
 | 8 | Camera check of shelf labels | done |
-| 9 | Evaluation, 50 scenarios | done (v1.0); rerun after fixes (v1.1) |
+| 9 | Evaluation, 25 paired scenarios (50 runs) | done (v1.0); rerun after fixes (v1.1) |
 
 ## Documentation
 

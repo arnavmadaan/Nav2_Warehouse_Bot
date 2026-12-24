@@ -40,10 +40,10 @@ Like Report 1, this report does two jobs. Each part says **what was built and ho
 |---|---|
 | AMR-0, warehouse, EKF, SLAM map | From Report 1 |
 | **Localization** | AMCL, a particle filter, finds the robot on the saved map. Error stays within about 11 cm and does not grow |
-| **Navigation** | Nav2: route planner, path-following controller, costmaps, recovery behaviours. 10/10 goals through 1.2 m aisles, no contact |
+| **Navigation** | Nav2: route planner, path-following controller, costmaps, recovery behaviours. Through 1.2 m aisles with no contact: 10/10 goals with a 15 cm goal tolerance, 9/10 with 6 cm |
 | **Missions** | 42 named stations generated from the world script, 10 missions. 42/42 stops on the first try |
 | **Docker and CI** | One command builds the project and runs every unit test; one more runs a mission with no screen |
-| **Custom C++ Nav2 plugin** | A costmap layer that remembers blocked aisles through costmap clears. Return trips 16% faster over 50 paired scenarios |
+| **Custom C++ Nav2 plugin** | A costmap layer that remembers blocked aisles through costmap clears. Return trips 16% faster over 25 paired scenarios (50 runs) |
 | **Camera check** | The mast camera reads an ArUco label at every shelf and reports a wrong shelf |
 | **Evaluation** | 150 trips measured against ground truth, with charts, raw logs and every path |
 | **Footage** | Top-down and RViz recordings of every stage, a 60-second highlight reel |
