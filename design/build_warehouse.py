@@ -40,6 +40,11 @@ MARKER = (0.16, 0.30)               # ArUco label: size, centre height (seen by 
 IN_BAYS = [(-1.75, 3.1), (-1.75, 2.1), (-1.75, 1.1)]
 OUT_BAYS = [(12.15, -1.0), (12.15, -2.0), (12.15, -3.0)]
 CHARGERS = [-3.2, -4.4]
+# Traffic rules, not objects: areas as x from, x to, y from, y to. Used by build_masks.py.
+KEEPOUT = {"people crossing": (RACK_X + 3 * BAY, RACK_X + 4 * BAY, .9, 1.9),   # the gap in rack B
+           "office door": (11.3, EAST, 2.6, 3.2)}
+SLOW = {"aisle A3": (RACK_X, RACK_X + 6 * BAY, -3.1, -1.9, 40),                # last: % of top speed
+        "inbound bays": (WEST, -.2, .6, 3.6, 40)}
 
 COLORS = {                          # red, green, blue, roughness
     "floor": (.74, .75, .76, .5), "wall": (.90, .91, .92, .8), "black": (.035, .035, .04, .5),
@@ -235,6 +240,14 @@ for rack, side, aisle in FACES:
         marker_id += 1
 STATIONS_OUT = OUT.parent.parent.parent / "amr_mission/config/shelves.yaml"
 STATIONS_OUT.write_text("\n".join(stations) + "\n")
+
+zones = ["# Made by design/build_warehouse.py: change that file, not this one.",
+         "# Traffic zones in map coordinates (metres). design/build_masks.py draws them as masks.",
+         "keepout:      # the robot may never enter"]
+area = lambda a: "x: [{:.2f}, {:.2f}], y: [{:.2f}, {:.2f}]".format(*a[:4])  # noqa: E731
+zones += [f"  {k}: {{{area(a)}}}" for k, a in KEEPOUT.items()]
+zones += ["slow:         # percent of top speed"] + [f"  {k}: {{{area(a)}, percent: {a[4]}}}" for k, a in SLOW.items()]
+(OUT.parent.parent.parent / "amr_navigation/config/zone_areas.yaml").write_text("\n".join(zones) + "\n")
 
 labels = ('<model name="labels"><static>true</static><link name="link"><visual name="text"><geometry><mesh>'
           '<uri>../meshes/labels.glb</uri></mesh></geometry></visual></link></model>')

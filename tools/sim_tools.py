@@ -182,14 +182,15 @@ class Robot:
 
 class TruthStream:
     """Ground-truth robot pose, streamed from Gazebo in the background (much faster than
-    calling `gz topic` once per reading). `pose` is (x, y, yaw) or None.
+    calling `gz topic` once per reading). `pose` is (x, y, yaw) or None. If `on_pose` is
+    given it is called with (simulation time, x, y, yaw) for every reading.
 
     Reads `gz topic -e` text output: the ROS bridge's TFMessage conversion drops model
     names, so the robot can't be picked out of it."""
 
-    def __init__(self, node=None, model='amr'):
+    def __init__(self, node=None, model='amr', on_pose=None):
         import threading
-        self.model, self.pose = model, None
+        self.model, self.pose, self.on_pose = model, None, on_pose
         self.proc = subprocess.Popen(
             ['gz', 'topic', '-e', '-t', f'/world/{WORLD}/dynamic_pose/info'],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1,
@@ -197,11 +198,16 @@ class TruthStream:
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):
-        mine, section, v = False, None, {}
+        mine, section, v, stamp = False, None, {}, {}
         for line in self.proc.stdout:
             line = line.strip()
             if line.startswith('name:'):
                 mine, v = line == f'name: "{self.model}"', {}
+            elif line.startswith(('sec:', 'nsec:')):
+                k, val = line.split(':', 1)
+                stamp[k] = int(val)
+            elif line == 'header {':
+                stamp = {}
             elif not mine:
                 continue
             elif line in ('position {', 'orientation {'):
@@ -211,6 +217,8 @@ class TruthStream:
                     qz, qw = v.get('oz', 0.0), v.get('ow', 1.0)
                     self.pose = (v.get('px', 0.0), v.get('py', 0.0), 2 * math.atan2(qz, qw))
                     mine = False
+                    if self.on_pose:
+                        self.on_pose(stamp.get('sec', 0) + stamp.get('nsec', 0) * 1e-9, *self.pose)
                 section = None
             elif section and ':' in line:
                 k, val = line.split(':', 1)

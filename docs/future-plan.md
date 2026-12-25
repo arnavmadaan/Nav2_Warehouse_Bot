@@ -8,7 +8,7 @@ Every part named below is already installed in the `nav2-amr` box (Nav2 1.3.14 w
 
 | # | Idea | Size | Builds on | Shows |
 |---|---|---|---|---|
-| 1 | Keepout and slow zones | 1 day | — | Nav2 costmap filters, map tooling |
+| 1 | Keepout and slow zones (**done**) | 1 day | — | Nav2 costmap filters, map tooling |
 | 2 | Controller and planner comparison (MPPI, Smac Hybrid-A\*) | 2 days | 1 | Tuning and measuring alternatives honestly |
 | 3 | Custom behaviour-tree node | 2 days | — | C++ BehaviorTree.CPP, Nav2 internals |
 | 4 | Walking people | 2–3 days | 3 | Dynamic obstacles, safety |
@@ -25,6 +25,8 @@ Each idea gets the same treatment as Stages 3–9: a branch, unit tests where th
 ---
 
 ## 1. Keepout and slow zones
+
+**Done:** see [the results](results/zones.md).
 
 **What.** Areas the robot must never enter (behind the chargers, the office door) and areas where it must slow down (the inbound bays where people work, narrow aisle A3).
 

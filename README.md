@@ -16,8 +16,9 @@ robot_localization, OpenCV. One-minute tour: [`media/amr0_highlights_60s.mp4`](m
 | Drives itself | Through 1.2 m aisles without touching anything. Two 10-goal runs: 10/10 reached with a 15 cm goal tolerance (stops 10–22 cm from target), 9/10 with a 6 cm tolerance (stops 2–13 cm) | True clearance and stop error from Gazebo ([Stage 4](docs/results/stage4_navigation.md)) |
 | Runs missions | 42/42 shelf stops in 10 missions, all on the first attempt | Mission log CSV ([Stage 5](docs/results/stage5_missions.md)) |
 | Remembers blocked aisles | Own C++ costmap layer: return trips 16% faster (median 44.0 s vs 52.3 s) and 3.2 m shorter after a costmap clear, 25 paired scenarios (50 runs), 150/150 trips, no contact, closest approach 15 cm | Ground truth, same seeds with and without ([Stage 7](docs/results/stage7_blocked_aisle_memory.md), [Stage 9](docs/results/stage9_evaluation.md)) |
+| Obeys traffic zones | With `zones:=true`: 12/12 goals reached, never closer than 35 cm to a no-go zone, and at most 0.20 m/s where the limit is 0.20 (one run) | Ground truth, with and without zones ([Zones](docs/results/zones.md)) |
 | Checks the shelf | Camera reads the shelf's ArUco label: 5/5 confirmed on missions, a wrong shelf caught | Mission log ([Stage 8](docs/results/stage8_camera_check.md)) |
-| Builds and tests anywhere | `docker build` runs all 28 unit tests; `docker run` runs a mission headless | [Stage 6](docs/results/stage6_docker_ci.md) |
+| Builds and tests anywhere | `docker build` runs all 33 unit tests; `docker run` runs a mission headless | [Stage 6](docs/results/stage6_docker_ci.md) |
 
 Each result comes with the failures found on the way and how they were fixed. Example:
 the planner failed 17 times in a row leaving an outbound bay, and switching NavFn from
@@ -63,6 +64,7 @@ ros2 launch amr_navigation mapping.launch.py                  # build a map
 ros2 launch amr_navigation navigation.launch.py               # click "Nav2 Goal" in RViz
 ros2 launch amr_mission mission.launch.py mission:=restock_A  # a whole mission
 ros2 launch amr_navigation navigation.launch.py memory:=true  # with the blocked-aisle memory
+ros2 launch amr_navigation navigation.launch.py zones:=true   # with the no-go and slow zones
 colcon test && colcon test-result --verbose                   # unit tests
 ```
 

@@ -1,0 +1,6 @@
+# memory:=true and zones:=true together: each file sets the whole layer list, so this one
+# (loaded last) lists the layers of both.
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      plugins: [static_layer, obstacle_layer, blocked_aisle_layer, keepout_filter, inflation_layer]

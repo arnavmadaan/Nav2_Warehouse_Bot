@@ -1,0 +1,8 @@
+# Made by design/build_warehouse.py: change that file, not this one.
+# Traffic zones in map coordinates (metres). design/build_masks.py draws them as masks.
+keepout:      # the robot may never enter
+  people crossing: {x: [6.10, 7.40], y: [0.90, 1.90]}
+  office door: {x: [11.30, 12.70], y: [2.60, 3.20]}
+slow:         # percent of top speed
+  aisle A3: {x: [2.20, 10.00], y: [-3.10, -1.90], percent: 40}
+  inbound bays: {x: [-2.30, -0.20], y: [0.60, 3.60], percent: 40}

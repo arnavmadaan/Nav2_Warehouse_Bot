@@ -1,0 +1,14 @@
+goal,result,time_s,distance_m,min_gap_cm,stop_error_cm,nogo_gap_cm,recoveries,top speed aisle A3,top speed inbound bays
+A1 west,SUCCEEDED,14.2,4.29,57.5,13.9,395.1,0,,0.5
+A1 east,SUCCEEDED,19.7,8.6,63.1,3.8,43.1,0,,
+A2 via gap,SUCCEEDED,18.3,6.07,28.4,13.7,0.0,0,,
+OUT bay 2,SUCCEEDED,17.4,5.84,47.8,3.6,25.6,0,,
+A3 narrow,SUCCEEDED,15.5,5.42,26.9,11.9,314.7,0,0.5,
+south lane,SUCCEEDED,27.3,7.32,7.5,12.0,287.5,1,0.5,
+charger 1,SUCCEEDED,29.7,11.9,17.2,5.9,535.3,0,,
+IN bay 2,SUCCEEDED,18.6,5.49,17.7,4.8,622.1,0,,0.5
+A2 east,SUCCEEDED,31.3,12.23,49.3,4.4,62.3,0,,0.5
+home,SUCCEEDED,26.3,10.45,61.2,2.0,60.7,0,,
+A2 middle,SUCCEEDED,16.0,6.66,64.7,8.4,57.1,0,,
+A1 middle,SUCCEEDED,12.0,2.69,35.5,11.7,0.0,0,,
+inside no-go,SUCCEEDED,9.3,1.23,10.0,9.0,0.0,0,,

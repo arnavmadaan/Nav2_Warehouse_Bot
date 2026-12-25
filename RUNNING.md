@@ -53,6 +53,9 @@ ros2 launch amr_navigation navigation.launch.py
 # Navigation with the blocked-aisle memory layer turned on
 ros2 launch amr_navigation navigation.launch.py memory:=true
 
+# Navigation with the no-go and slow zones (can be combined with memory:=true)
+ros2 launch amr_navigation navigation.launch.py zones:=true
+
 # A whole mission (starts the sim and navigation too)
 ros2 launch amr_mission mission.launch.py mission:=restock_A
 ros2 launch amr_mission mission.launch.py mission:=all        # every mission
@@ -75,6 +78,9 @@ ros2 launch amr_navigation navigation.launch.py memory:=true
 python3 tools/eval/blocked_aisle_eval.py --arm memory --seeds 0-4 --csv eval_memory.csv
 #   (use memory:=false and --arm stock for the comparison, then:)
 python3 tools/eval/analyse.py eval_stock.csv eval_memory.csv results_folder
+
+# No-go and slow zones: start navigation with zones:=true first
+python3 tools/tests/zones_test.py
 
 # The memory layer's failure-mode test (needs navigation running with memory:=true)
 python3 tools/tests/stale_memory_test.py --arm new
