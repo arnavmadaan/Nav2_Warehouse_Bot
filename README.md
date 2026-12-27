@@ -94,7 +94,6 @@ tools/
   tests/                simulation tests measured against ground truth
   film/                 cameras and encoding for the footage
 docs/
-  report-1.md, report-2.md  technical reports: how and why everything was built
   results/              per-stage results, CSV logs
 docker/, .github/       container build and CI
 ```
@@ -117,10 +116,6 @@ docker/, .github/       container build and CI
 
 ## Documentation
 
-- [Technical report 1](docs/report-1.md): robot design, modelling, sensors, EKF, SLAM, with
-  the concepts explained
-- [Technical report 2](docs/report-2.md): navigation, missions, Docker, the costmap layer,
-  the camera check and the evaluation, with the problems met on the way
 - [Results](docs/results/): one page per stage, with the raw CSVs and every evaluation path
 
 ## License
