@@ -64,8 +64,8 @@ The rules cost time: A2 to A1 across the crossing took 12.0 s (2.7 m) without th
 
 ## Known limits
 
-- **An impossible goal is refused clumsily.** Asked to go inside the no-go zone, the robot never
+- **An impossible goal was refused clumsily** (now [fixed](behavior_tree.md)). Asked to go inside the no-go zone, the robot never
   entered it, but Nav2's standard recovery routine spun and backed up 15 times in 17 s before giving up,
-  and came within 5 cm of a rack. A custom behaviour-tree node (the next idea in the
-  [future plan](../future-plan.md)) can tell "impossible" from "stuck".
+  and came within 5 cm of a rack. AMR-0's own behaviour tree now
+  tells "impossible" from "blocked" and refuses in about a second without moving.
 - The limits apply while Nav2 follows a route. Recovery moves such as backing up aren't limited.

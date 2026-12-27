@@ -28,6 +28,8 @@ ros2 launch amr_mission mission.launch.py mission:=all           # all ten
 ## Results: all 10 missions, one run (filmed)
 
 **42 of 42 stops reached, all on the first attempt.** 300 m driven in 15.4 minutes.
+Later repeats showed that the robot could get stuck leaving a charger. After that was
+[fixed](behavior_tree.md), all ten missions were run twice more: 84/84, all on the first attempt.
 
 | Mission | Stops | Reached | Distance | Time | Worst stop error | Recoveries |
 |---|---|---|---|---|---|---|

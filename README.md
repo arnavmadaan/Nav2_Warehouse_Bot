@@ -14,11 +14,12 @@ robot_localization, OpenCV. One-minute tour: [`media/amr0_highlights_60s.mp4`](m
 | Builds a map | 15 × 10 m warehouse mapped by driving one lap; checkpoints within 12 cm | SLAM Toolbox position vs Gazebo ground truth |
 | Knows where it is | Within 1–11 cm on a full lap; recovers after being picked up and moved | AMCL vs ground truth ([Stage 3](docs/results/stage3_localization.md)) |
 | Drives itself | Through 1.2 m aisles without touching anything. Two 10-goal runs: 10/10 reached with a 15 cm goal tolerance (stops 10–22 cm from target), 9/10 with a 6 cm tolerance (stops 2–13 cm) | True clearance and stop error from Gazebo ([Stage 4](docs/results/stage4_navigation.md)) |
-| Runs missions | 42/42 shelf stops in 10 missions, all on the first attempt | Mission log CSV ([Stage 5](docs/results/stage5_missions.md)) |
+| Runs missions | All 10 missions run twice: 84/84 stops reached, every one on the first attempt | Mission log CSV ([Stage 5](docs/results/stage5_missions.md), [latest runs](docs/results/charger_stops.csv)) |
 | Remembers blocked aisles | Own C++ costmap layer: return trips 16% faster (median 44.0 s vs 52.3 s) and 3.2 m shorter after a costmap clear, 25 paired scenarios (50 runs), 150/150 trips, no contact, closest approach 15 cm | Ground truth, same seeds with and without ([Stage 7](docs/results/stage7_blocked_aisle_memory.md), [Stage 9](docs/results/stage9_evaluation.md)) |
 | Obeys traffic zones | With `zones:=true`: 12/12 goals reached, never closer than 35 cm to a no-go zone, and at most 0.20 m/s where the limit is 0.20 (one run) | Ground truth, with and without zones ([Zones](docs/results/zones.md)) |
+| Knows when to give up | Own C++ behaviour-tree nodes: an impossible goal is refused in under 1 s without moving (stock Nav2: 16–19 s of turning and backing up), and out-of-date blockages are forgotten (3/3 reached, stock 0/3) | Ground truth, both trees ([Behaviour tree](docs/results/behavior_tree.md)) |
 | Checks the shelf | Camera reads the shelf's ArUco label: 5/5 confirmed on missions, a wrong shelf caught | Mission log ([Stage 8](docs/results/stage8_camera_check.md)) |
-| Builds and tests anywhere | `docker build` runs all 33 unit tests; `docker run` runs a mission headless | [Stage 6](docs/results/stage6_docker_ci.md) |
+| Builds and tests anywhere | `docker build` runs all 48 unit tests; `docker run` runs a mission headless | [Stage 6](docs/results/stage6_docker_ci.md) |
 
 Each result comes with the failures found on the way and how they were fixed. Example:
 the planner failed 17 times in a row leaving an outbound bay, and switching NavFn from
@@ -87,12 +88,13 @@ src/
   amr_navigation/       SLAM, saved map, AMCL, Nav2 settings, RViz views
   amr_mission/          stations, missions, mission runner
   amr_costmap_plugins/  C++ Nav2 costmap layer that remembers blocked aisles
+  amr_bt_nodes/         C++ behaviour-tree nodes and AMR-0's navigation tree
 design/                 Blender robot script, warehouse and station generator
 tools/
   tests/                simulation tests measured against ground truth
   film/                 cameras and encoding for the footage
 docs/
-  report-1.md           technical report: how and why everything was built
+  report-1.md, report-2.md  technical reports: how and why everything was built
   results/              per-stage results, CSV logs
 docker/, .github/       container build and CI
 ```
@@ -110,6 +112,8 @@ docker/, .github/       container build and CI
 | 7 | Custom C++ costmap layer: blocked-aisle memory | done |
 | 8 | Camera check of shelf labels | done |
 | 9 | Evaluation, 25 paired scenarios (50 runs) | done (v1.0); rerun after fixes (v1.1) |
+| 10 | No-go and slow zones | done |
+| 11 | Custom C++ behaviour-tree nodes | done |
 
 ## Documentation
 
@@ -117,7 +121,6 @@ docker/, .github/       container build and CI
   the concepts explained
 - [Technical report 2](docs/report-2.md): navigation, missions, Docker, the costmap layer,
   the camera check and the evaluation, with the problems met on the way
-- [Future plan](docs/future-plan.md): what to build next, and how
 - [Results](docs/results/): one page per stage, with the raw CSVs and every evaluation path
 
 ## License

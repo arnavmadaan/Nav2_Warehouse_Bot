@@ -1,0 +1,7 @@
+arm,station,result,sim_s,true_stop_error_cm,recoveries
+stock,A-3S,FAILED,15.4,655.7,15
+bt,A-3S,SUCCEEDED,26.9,4.7,5
+stock,A-3S,FAILED,17.3,655.6,15
+bt,A-3S,SUCCEEDED,30.8,6.4,5
+stock,A-3S,FAILED,17.5,654.9,15
+bt,A-3S,SUCCEEDED,28.0,2.9,5

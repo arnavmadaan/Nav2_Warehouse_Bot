@@ -19,6 +19,7 @@ Everything below runs inside the box.
 ```bash
 source /opt/ros/jazzy/setup.bash
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp   # avoids Nav2 start-up hangs
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST # keep ROS on this computer
 source install/setup.bash                       # after the first build
 ```
 
@@ -82,8 +83,11 @@ python3 tools/eval/analyse.py eval_stock.csv eval_memory.csv results_folder
 # No-go and slow zones: start navigation with zones:=true first
 python3 tools/tests/zones_test.py
 
+# Impossible and blocked goals: start navigation with zones:=true first
+python3 tools/tests/refusal_test.py --tree amr      # or --tree stock, to compare
+
 # The memory layer's failure-mode test (needs navigation running with memory:=true)
-python3 tools/tests/stale_memory_test.py --arm new
+python3 tools/tests/stale_memory_test.py --arm bt   # or --arm stock, to compare
 ```
 
 ## 6. Docker (no ROS install needed)
@@ -101,3 +105,7 @@ docker run --rm amr0                           # runs mission restock_A headless
 pkill -f "gz sim"; pkill -f ros2     # stop leftover simulators and nodes
 export GZ_IP=127.0.0.1               # Gazebo stuck on "Requesting list of world names"
 ```
+
+If the robot never appears ("Waiting messages on topic [robot_description]"), ROS is using the
+wrong network, for example a Docker one. Set `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` in every
+terminal, as in step 2.

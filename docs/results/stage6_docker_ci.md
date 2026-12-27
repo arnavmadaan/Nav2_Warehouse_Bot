@@ -40,7 +40,9 @@ in CI: GitHub's runners have no GPU and a mission takes minutes.
 
 First run on GitHub on 23 Dec 2026: passed (build and all 28 tests, about 3 minutes).
 
-## The unit tests
+## The unit tests at v1.1
+
+Later work (zones, behaviour tree, turning room at stations) brought the total to 48 tests.
 
 `colcon test-result` reports 28: 25 tests plus one CTest wrapper entry for each of the
 three CMake packages.

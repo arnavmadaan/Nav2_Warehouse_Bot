@@ -139,9 +139,9 @@ minutes). The cost of the fix: if the crate really were still there, the robot w
 to it, see it again and relearn it. That is the stock Nav2 behaviour, so forgetting never
 does worse than having no layer.
 
-This is handled by the mission runner, not inside Nav2: a goal sent straight from RViz still
-waits for the memory to fade. A behaviour-tree node that calls the forget service is in the
-[future plan](../future-plan.md). One more thing the test showed: while the robot is being
+At this stage the mission runner did the forgetting, so a goal sent straight from RViz still
+waited for the memory to fade. It has since moved into Nav2 itself, as a
+[behaviour-tree node](behavior_tree.md), and the test now compares the two trees. One more thing the test showed: while the robot is being
 teleported, the memory picks up extra cells (up to 55), most likely because the laser and
 the robot's estimated position briefly disagree. Real driving has no teleports.
 

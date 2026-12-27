@@ -6,12 +6,13 @@ where the robot can't see it.
 2. robot placed 2 m west of it, then 2 m east of it, facing it, 8 s each: the layer learns
    both faces, so the remembered blockage covers the spot where the robot must stand
 3. robot moved to outbound bay 1 (far east, out of sight); crate removed; costmaps cleared
-4. the mission runner is sent to A-3S
+4. a plain Nav2 goal is sent to A-3S
 
-    --arm old : the runner does not ask the layer to forget (behaviour before the fix)
-    --arm new : on a failed attempt the runner clears the costmaps and the memory
+    --arm stock : Nav2's own behaviour tree
+    --arm bt    : AMR-0's tree (amr_bt_nodes), which forgets remembered blockages when
+                  clearing the costmaps hasn't helped
 
-Needs the simulation running with memory:=true. Prints one line with the stop's result.
+Needs the simulation running with memory:=true. Prints one line with the result.
 """
 import argparse
 import math
@@ -20,13 +21,16 @@ import time
 from pathlib import Path
 
 import rclpy
-from geometry_msgs.msg import PoseStamped
 from nav2_simple_commander.robot_navigator import BasicNavigator
+from rclpy.parameter import Parameter
+from std_srvs.srv import Empty
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sim_tools import remove, spawn_box, teleport  # noqa: E402
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE)]
+from sim_tools import remove, spawn_box, teleport, truth  # noqa: E402
 
-from amr_mission.mission_runner import MissionRunner, load_stations  # noqa: E402
+from amr_mission.mission_runner import load_stations  # noqa: E402
+from refusal_test import make_pose, tree_file  # noqa: E402
 
 STATION = 'A-3S'
 CRATE = (5.45, 2.8)
@@ -37,12 +41,13 @@ EAST = (10.95, -1.0, math.pi)        # outbound bay 1
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--arm', choices=['old', 'new'], required=True)
+    ap.add_argument('--arm', choices=['stock', 'bt'], required=True)
     ap.add_argument('--timeout', type=float, default=150.0)
     args = ap.parse_args()
 
     rclpy.init()
     nav = BasicNavigator(node_name='stale_memory_test')
+    nav.set_parameters([Parameter('use_sim_time', value=True)])
 
     def spin(s):
         end = time.time() + s
@@ -52,21 +57,16 @@ def main():
     def place(x, y, yaw, settle):
         teleport(x, y, yaw)
         spin(1)
-        p = PoseStamped()
-        p.header.frame_id = 'map'
-        p.header.stamp = nav.get_clock().now().to_msg()
-        p.pose.position.x, p.pose.position.y = x, y
-        p.pose.orientation.z, p.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
-        nav.setInitialPose(p)
+        nav.setInitialPose(make_pose(nav, x, y, yaw))
         spin(settle)
 
     place(*EAST, settle=0)
     nav.waitUntilNav2Active(localizer='amcl')
     stations, _ = load_stations()
-    runner = MissionRunner(nav, stations, timeout=args.timeout, retries=1)
-    if args.arm == 'old':
-        runner.forget_memory = lambda: False
-    runner.forget_memory()                       # start from an empty memory (new arm)
+    forget = nav.create_client(Empty, '/global_costmap/blocked_aisle_layer/forget')
+    if not forget.wait_for_service(timeout_sec=5):
+        sys.exit('the memory layer is not running: launch with memory:=true')
+    rclpy.spin_until_future_complete(nav, forget.call_async(Empty.Request()))   # start empty
 
     spawn_box('crate', *CRATE, size=(0.5, 1.8, 0.8))
     for look in LOOKS:
@@ -76,12 +76,21 @@ def main():
     nav.clearAllCostmaps()
     spin(3)
 
-    t0 = time.time()
-    row = runner.visit('stale_memory', 1, STATION)
-    print(f"arm={args.arm} station={STATION} result={row['result']} attempts={row['attempts']} "
-          f"sim_s={row['duration_s']} wall_s={time.time() - t0:.0f} distance_m={row['distance_m']} "
-          f"stop_error_cm={row['stop_error_cm']} recoveries={row['recoveries']} "
-          f"note='{row['note']}'", flush=True)
+    st = stations[STATION]
+    now = lambda: nav.get_clock().now().nanoseconds / 1e9  # noqa: E731
+    start, recoveries = now(), 0
+    nav.goToPose(make_pose(nav, st['x'], st['y'], math.radians(st['yaw'])),
+                 behavior_tree=tree_file('stock' if args.arm == 'stock' else 'amr'))
+    while not nav.isTaskComplete():
+        fb = nav.getFeedback()
+        if fb:
+            recoveries = max(recoveries, fb.number_of_recoveries)
+        if now() - start > args.timeout:
+            nav.cancelTask()
+    took, at = now() - start, truth()
+    print(f"arm={args.arm} station={STATION} result={nav.getResult().name} sim_s={took:.1f} "
+          f"true_stop_error_cm={100 * math.hypot(at[0] - st['x'], at[1] - st['y']):.1f} "
+          f"recoveries={recoveries}", flush=True)
     rclpy.shutdown()
 
 

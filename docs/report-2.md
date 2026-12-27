@@ -83,7 +83,7 @@ One-minute tour of every stage: `media/amr0_highlights_60s.mp4`.
 | `d6acff5` | Stage 7: improved layer, evaluated |
 | `929132e` | Stage 9: evaluation, highlight reel, final README (**tag `v1.0`**) |
 | `ce01239` | Report 2 |
-| (tag `v1.1`) | Fixes after the evaluation: phantom learning, occlusion, local static layer, forget on retry; evaluation rerun; future plan |
+| (tag `v1.1`) | Fixes after the evaluation: phantom learning, occlusion, local static layer, forget on retry; evaluation rerun |
 
 Stage 8 was committed before Stage 7 finished, because the Stage 7 evaluation needed long simulation runs and Stage 8 could be built meanwhile.
 
@@ -182,7 +182,7 @@ Each launch file includes the one before it, so `mission.launch.py` starts every
 
 A clean-up script before and after each run stopped only processes carrying these settings.
 
-**Unit tests** (`colcon test`): 28 results, all passing. Section 8 lists them.
+**Unit tests** (`colcon test`): all passing. Section 8 lists them; the ones added later (zones, behaviour tree, turning room) are in the [results pages](results/).
 
 ---
 
@@ -461,9 +461,9 @@ docker run --rm amr0
 
 **CI** runs the build and tests automatically on every push, on GitHub's computers. A broken change shows a red cross before anyone merges it. `.github/workflows/ci.yml` runs the same steps as the Dockerfile in a `ros:jazzy-ros-base` container. The full simulation is not run there: GitHub's runners have no GPU and a mission takes minutes.
 
-**Not yet run on GitHub:** the repository hasn't been pushed.
+**On GitHub:** it runs on every push, and passes.
 
-### The unit tests (28 results)
+### The unit tests at v1.1 (28 results)
 
 `colcon test-result` counts 25 tests plus one wrapper entry for each of the three CMake packages.
 
@@ -753,9 +753,9 @@ minutes). The cost of the fix: if the crate really were still there, the robot w
 to it, see it again and relearn it. That is the stock Nav2 behaviour, so forgetting never
 does worse than having no layer.
 
-This is handled by the mission runner, not inside Nav2: a goal sent straight from RViz still
-waits for the memory to fade. A behaviour-tree node that calls the forget service is in the
-[future plan](future-plan.md). One more thing the test showed: while the robot is being
+At v1.1 the mission runner handled this, not Nav2: a goal sent straight from RViz still
+waited for the memory to fade. It has since moved into Nav2 as a
+[behaviour-tree node](results/behavior_tree.md). One more thing the test showed: while the robot is being
 teleported, the memory picks up extra cells (up to 55), most likely because the laser and
 the robot's estimated position briefly disagree. Real driving has no teleports.
 
@@ -836,7 +836,7 @@ The two are cut to the same moments by file time stamps and placed side by side.
 | 8 | Labels | 6/6 standing, 5/5 driving; wrong shelf caught |
 | 9 | Return trip after a clear | Median 44.0 s vs 52.3 s (−16%), 17.4 m vs 20.6 m; closest approach 15.3 cm |
 | 9 | Trips reached, contacts | 150/150, 0 |
-| — | Unit tests | 28 results, all passing |
+| — | Unit tests at v1.1 | 28 results, all passing |
 
 Raw data for every stage: `docs/results/`.
 
@@ -883,11 +883,9 @@ docker run --rm amr0
 
 - **Simulation only.** Flat floor, no people, perfect lighting, wheels that barely slip.
 - **Turning on the spot in a narrow aisle is the tightest thing the robot does.** The fork tips sweep 0.51 m; the A3 aisle leaves 0.6 m each side. The controller now checks that turn against the saved map, but a moved rack it can't see would not be caught.
-- **The layer's failure mode is handled by the mission runner, not by Nav2 itself.** A plain Nav2 goal sent from RViz still waits for the memory to fade. A custom behaviour-tree node that calls the forget service is in the [future plan](future-plan.md).
 - **Only one kind of obstacle tested:** a crate across the whole aisle. A half-blocked aisle, or many small obstacles, were not.
 - **Label check confirms which shelf, not alignment.** The marker's pose in the picture could also measure how well the forks line up.
 - **Labels are clean.** Dirt, tears and glare were not tested.
-- **CI has not run on GitHub,** because the repository hasn't been pushed.
 - **Single robot.** Names and frames assume one AMR.
 
 ---
@@ -967,7 +965,7 @@ Rendering a camera is expensive. Lazy means Gazebo only renders it while somethi
 It copies only `package.xml` files before installing dependencies, so changing code doesn't redo the slow install layer.
 
 **What does CI test, and what doesn't it?**
-It builds everything and runs the 28 unit tests on every push. It doesn't run the simulation: no GPU, and it takes minutes.
+It builds everything and runs all the unit tests on every push. It doesn't run the simulation: no GPU, and it takes minutes.
 
 **Why did start-ups hang, and how did you find it?**
 Lifecycle start-up depends on service replies, and Fast DDS was dropping them under load and with stale shared-memory files. The error named the failed reply; switching the messaging layer to Cyclone DDS removed the hangs.

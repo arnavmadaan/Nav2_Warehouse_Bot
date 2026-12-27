@@ -45,6 +45,9 @@ def nav_nodes(context):
         planner_params.append(config('zones.yaml'))
     if memory and zones:
         planner_params.append(config('zones_and_memory.yaml'))
+    # AMR-0's own behaviour tree and the nodes it uses (added to Nav2's built-in ones).
+    tree = os.path.join(get_package_share_directory('amr_bt_nodes'), 'behavior_trees', 'amr_navigate.xml')
+    bt_params = params + [{'default_nav_to_pose_bt_xml': tree, 'plugin_lib_names': ['amr_bt_nodes']}]
     tf = [('/tf', 'tf'), ('/tf_static', 'tf_static')]
 
     def nav2(package, executable, remappings=(), parameters=params):
@@ -70,7 +73,7 @@ def nav_nodes(context):
         nav2('nav2_behaviors', 'behavior_server', [('cmd_vel', 'cmd_vel_nav')]),
         nav2('nav2_velocity_smoother', 'velocity_smoother', [('cmd_vel', 'cmd_vel_nav')]),
         nav2('nav2_collision_monitor', 'collision_monitor'),
-        nav2('nav2_bt_navigator', 'bt_navigator'),
+        nav2('nav2_bt_navigator', 'bt_navigator', parameters=bt_params),
         nav2('nav2_waypoint_follower', 'waypoint_follower'),
         Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
              name='lifecycle_manager_navigation', output='screen',

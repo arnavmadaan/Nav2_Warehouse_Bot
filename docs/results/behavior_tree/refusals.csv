@@ -1,0 +1,25 @@
+tree,repeat,case,result,time_s,moved_m,turned_deg,recoveries,min_gap_cm
+stock,1,"inside no-go zone, from A1",FAILED,18.1,0.34,197,14,6.8
+stock,1,"inside no-go zone, from A2",FAILED,18.2,0.34,195,15,6.7
+stock,1,inside rack B,FAILED,17.8,0.34,194,15,6.5
+stock,1,crate on the goal for 12 s,SUCCEEDED,23.8,2.64,311,10,16.3
+stock,2,"inside no-go zone, from A1",FAILED,16.2,0.34,194,14,6.3
+stock,2,"inside no-go zone, from A2",FAILED,16.5,0.34,190,15,6.1
+stock,2,inside rack B,FAILED,17.8,0.33,196,15,6.8
+stock,2,crate on the goal for 12 s,SUCCEEDED,22.3,2.64,256,9,16.6
+stock,3,"inside no-go zone, from A1",FAILED,18.6,0.33,196,14,7.2
+stock,3,"inside no-go zone, from A2",FAILED,17.8,0.35,195,15,5.4
+stock,3,inside rack B,FAILED,17.8,0.35,198,14,5.6
+stock,3,crate on the goal for 12 s,SUCCEEDED,23.3,2.97,269,10,17.1
+amr,1,"inside no-go zone, from A1",FAILED,0.5,0.0,0,1,67.5
+amr,1,"inside no-go zone, from A2",FAILED,0.9,0.0,0,1,67.5
+amr,1,inside rack B,FAILED,0.6,0.0,0,1,67.5
+amr,1,crate on the goal for 12 s,SUCCEEDED,21.6,2.65,252,10,17.3
+amr,2,"inside no-go zone, from A1",FAILED,0.5,0.0,0,1,67.5
+amr,2,"inside no-go zone, from A2",FAILED,0.2,0.0,0,1,67.5
+amr,2,inside rack B,FAILED,0.8,0.0,0,1,67.5
+amr,2,crate on the goal for 12 s,SUCCEEDED,22.4,2.63,263,12,18.8
+amr,3,"inside no-go zone, from A1",FAILED,0.6,0.0,0,1,67.5
+amr,3,"inside no-go zone, from A2",FAILED,0.7,0.0,0,1,67.5
+amr,3,inside rack B,FAILED,0.6,0.0,0,1,67.5
+amr,3,crate on the goal for 12 s,SUCCEEDED,22.5,2.64,277,10,17.3

@@ -20,6 +20,7 @@ COPY src/amr_gazebo/package.xml      src/amr_gazebo/
 COPY src/amr_navigation/package.xml  src/amr_navigation/
 COPY src/amr_mission/package.xml     src/amr_mission/
 COPY src/amr_costmap_plugins/package.xml src/amr_costmap_plugins/
+COPY src/amr_bt_nodes/package.xml   src/amr_bt_nodes/
 RUN apt-get update \
  && rosdep update --rosdistro jazzy \
  && rosdep install --from-paths src --ignore-src -y --rosdistro jazzy \

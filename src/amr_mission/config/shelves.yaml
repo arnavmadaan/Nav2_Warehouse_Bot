@@ -11,8 +11,8 @@ stations:
   OUT-1:     {x: 10.95, y: -1.0, yaw: 180}
   OUT-2:     {x: 10.95, y: -2.0, yaw: 180}
   OUT-3:     {x: 10.95, y: -3.0, yaw: 180}
-  charger-1: {x: -1.6, y: -3.2, yaw: 180}
-  charger-2: {x: -1.6, y: -4.4, yaw: 180}
+  charger-1: {x: -1.4, y: -3.2, yaw: 180}
+  charger-2: {x: -1.4, y: -4.4, yaw: 180}
   A-1S:    {x: 2.85, y: 2.95, yaw: -90, marker: 0}    # from A1
   A-2S:    {x: 4.15, y: 2.95, yaw: -90, marker: 1}    # from A1
   A-3S:    {x: 5.45, y: 2.95, yaw: -90, marker: 2}    # from A1

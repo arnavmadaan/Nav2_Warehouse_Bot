@@ -37,3 +37,12 @@ def test_stations_are_clear_of_obstacles():
     for name, s in load()['stations'].items():
         gap = clearance(s['x'], s['y'], math.radians(s['yaw']), boxes)
         assert gap > 0.08, f'{name} leaves only {gap:.3f} m'
+
+
+def test_robot_can_turn_round_at_every_station():
+    """It leaves most stations by turning on the spot, and may have stopped a few cm off."""
+    from geometry import clearance, world_boxes
+    boxes = world_boxes(os.path.join(ROOT, 'src/amr_gazebo/worlds/warehouse.sdf'))
+    for name, s in load()['stations'].items():
+        gap = min(clearance(s['x'], s['y'], math.radians(a), boxes) for a in range(0, 360, 5))
+        assert gap > 0.10, f'{name} leaves only {gap:.3f} m while turning round'

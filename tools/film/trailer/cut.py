@@ -8,7 +8,7 @@ from functools import lru_cache
 
 from engine import *
 
-END = 142.0
+END = 126.0
 CREDIT = "Music: 'Inspired' by Kevin MacLeod (incompetech.com), licensed under CC BY 4.0. creativecommons.org/licenses/by/4.0"
 
 # start, end, kind, footage, footage fps, first second of footage, speed, fixed to robot, zoom from, to, crossfade in
@@ -29,13 +29,8 @@ SHOTS = [
     (92, 100, 'sim', 'film/E_memory/chase', 0, 10.4, 0.62, True, 1.0, 1.0, .4),
     (100, 108, 'world', 'promo/world3d/memory', 30, 0.0, 1.0, False, 1, 1, .4),
     (108, 112, 'world', 'promo/world3d/zones', 30, 0.0, 1.0, False, 1, 1, .4),
-    (112, 116, 'world', 'promo/world3d_clean/people', 30, 0.0, 1.0, False, 1, 1, 0),
-    (116, 120, 'world', 'promo/world3d_clean/dock', 30, 0.0, 1.0, False, 1, 1, 0),
-    (120, 124, 'world', 'promo/world3d_clean/lift', 30, 0.0, 1.0, False, 1, 1, 0),
-    (124, 128, 'world', 'promo/world3d/fleet', 30, 0.0, 1.0, False, 1, 1, 0),
-    (128, 142, 'studio', 'promo/studio/orbit', 25, 5.9, -0.20, False, 1.0, 1.0, .6),
+    (112, 126, 'studio', 'promo/studio/orbit', 25, 5.9, -0.20, False, 1.0, 1.0, .6),
 ]
-PLAN = 'Underway, simulated'
 
 
 @lru_cache(6)
@@ -99,7 +94,6 @@ def words(x, shot, v, s, place, raw):
     elif a == 8:
         callout(x, pin('camera'), v, 8.9, 13.6, 'Mast camera', ['Reads the label on every shelf'], (210, -50))
         callout(x, pin('wheel_r'), v, 11.2, 16.2, 'Two driven wheels', ['Turns on the spot'], (-200, 120))
-        callout(x, pin('forks'), v, 15.4, 19.7, 'Forks', ['For lifting pallets', PLAN], (-30, -180))
     elif a == 20:
         callout(x, pin('laser'), v, 20.9, 27.7, 'Laser scanner',
                 ['Sees 236° around, up to 12 metres', 'One reading every half degree', 'Accurate to about 1 cm'], (-250, -250), size=46)
@@ -157,24 +151,16 @@ def words(x, shot, v, s, place, raw):
     elif a == 108:
         callout(x, pin('keep'), v, 108.7, 111.8, 'Stay out', (), (-150, -190))
         callout(x, np.add(pin('slow'), (62, 50)), v, 109.0, 111.8, 'Go slow', (), (190, -170))
-        H_(108.3, 111.8, 'No-go and slow zones', PLAN)
+        H_(108.3, 111.8, 'No-go and slow zones', 'Both kept to on 12 test routes, in simulation')
     elif a == 112:
-        H_(112.1, 115.8, 'Working around people', PLAN)
-    elif a == 116:
-        H_(116.1, 119.8, 'Docking by camera', PLAN)
-    elif a == 120:
-        H_(120.1, 123.8, 'Lifting pallets', PLAN)
-    elif a == 124:
-        H_(124.1, 127.6, 'More than one robot', PLAN)
-    elif a == 128:
-        k = smooth((v - 128) / 1.2)
+        k = smooth((v - 112) / 1.2)
         x += (cv2.resize(cv2.GaussianBlur(cv2.resize(x, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 7), (W, H),
                          interpolation=cv2.INTER_CUBIC) - x) * k
         x *= 1 - 0.55 * k
-        line_in(x, 'AMR-0', W / 2, 520, 190, v, 128.7, 141.4, 680, -0.03, align='c', rise=1.1, leave=1.2)
-        line_in(x, 'It finds its own way.', W / 2, 602, 42, v, 129.4, 141.4, 450, -0.008, align='c', alpha=.9, leave=1.2)
-        line_in(x, 'github.com/arnavmadaan/Nav2_Warehouse_Bot', W / 2, 860, 30, v, 131.2, 141.4, 500, 0, align='c', alpha=.85, leave=1.2)
-        line_in(x, CREDIT, W / 2, 1010, 20, v, 132.2, 141.4, 430, 0, align='c', alpha=.55, stagger=.01, leave=1.2)
+        line_in(x, 'AMR-0', W / 2, 520, 190, v, 112.7, 125.4, 680, -0.03, align='c', rise=1.1, leave=1.2)
+        line_in(x, 'It finds its own way.', W / 2, 602, 42, v, 113.4, 125.4, 450, -0.008, align='c', alpha=.9, leave=1.2)
+        line_in(x, 'github.com/arnavmadaan/Nav2_Warehouse_Bot', W / 2, 860, 30, v, 115.2, 125.4, 500, 0, align='c', alpha=.85, leave=1.2)
+        line_in(x, CREDIT, W / 2, 1010, 20, v, 116.2, 125.4, 430, 0, align='c', alpha=.55, stagger=.01, leave=1.2)
 
 
 def frame(v):

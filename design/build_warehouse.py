@@ -40,6 +40,8 @@ MARKER = (0.16, 0.30)               # ArUco label: size, centre height (seen by 
 IN_BAYS = [(-1.75, 3.1), (-1.75, 2.1), (-1.75, 1.1)]
 OUT_BAYS = [(12.15, -1.0), (12.15, -2.0), (12.15, -3.0)]
 CHARGERS = [-3.2, -4.4]
+CHARGER_STOP = -1.4                 # robot centre when charging: ~73 cm from the charger, so the
+                                    # forks (they sweep 54 cm) have room when it turns to leave
 # Traffic rules, not objects: areas as x from, x to, y from, y to. Used by build_masks.py.
 KEEPOUT = {"people crossing": (RACK_X + 3 * BAY, RACK_X + 4 * BAY, .9, 1.9),   # the gap in rack B
            "office door": (11.3, EAST, 2.6, 3.2)}
@@ -215,7 +217,7 @@ stations = ["# Made by design/build_warehouse.py: change that file, not this one
             "  home:      {x: 0.0, y: 0.0, yaw: 0}"]
 stations += [f"  IN-{i}:      {{x: -0.8, y: {y}, yaw: 0}}" for i, (_, y) in enumerate(IN_BAYS, 1)]
 stations += [f"  OUT-{i}:     {{x: 10.95, y: {y}, yaw: 180}}" for i, (_, y) in enumerate(OUT_BAYS, 1)]
-stations += [f"  charger-{i}: {{x: -1.6, y: {y}, yaw: 180}}" for i, y in enumerate(CHARGERS, 1)]
+stations += [f"  charger-{i}: {{x: {CHARGER_STOP}, y: {y}, yaw: 180}}" for i, y in enumerate(CHARGERS, 1)]
 m = model("shelf_labels")
 marker_id = 0
 for rack, side, aisle in FACES:

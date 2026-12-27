@@ -1,0 +1,74 @@
+<!--
+  AMR-0's version of Nav2's default tree (Jazzy, navigate_to_pose_w_replanning_and_recovery).
+  The top half, planning once a second and following the path, is unchanged. The recovery
+  half now depends on what failed:
+
+  - Goal impossible (no route on the saved map with its no-go zones): give up at once,
+    standing still. Moving about can't create a route.
+  - No path, but there could be one: something temporary is in the way. Clear the costmaps,
+    then forget remembered blockages, then wait. Only then try moving.
+  - The controller failed: Nav2's usual clear, spin, wait, back up.
+-->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="6" name="NavigateRecovery">
+      <PipelineSequence name="NavigateWithReplanning">
+        <ControllerSelector selected_controller="{selected_controller}" default_controller="FollowPath" topic_name="controller_selector"/>
+        <PlannerSelector selected_planner="{selected_planner}" default_planner="GridBased" topic_name="planner_selector"/>
+        <RateController hz="1.0">
+          <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+            <ComputePathToPose goal="{goal}" path="{path}" planner_id="{selected_planner}" error_code_id="{compute_path_error_code}"/>
+            <Sequence>
+              <WouldAPlannerRecoveryHelp error_code="{compute_path_error_code}"/>
+              <ClearEntireCostmap name="ClearGlobalCostmap-Context" service_name="global_costmap/clear_entirely_global_costmap"/>
+            </Sequence>
+          </RecoveryNode>
+        </RateController>
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <FollowPath path="{path}" controller_id="{selected_controller}" error_code_id="{follow_path_error_code}"/>
+          <Sequence>
+            <WouldAControllerRecoveryHelp error_code="{follow_path_error_code}"/>
+            <ClearEntireCostmap name="ClearLocalCostmap-Context" service_name="local_costmap/clear_entirely_local_costmap"/>
+          </Sequence>
+        </RecoveryNode>
+      </PipelineSequence>
+      <ReactiveFallback name="RecoveryFallback">
+        <GoalUpdated/>
+        <Fallback name="WhatFailed">
+          <Sequence name="PlannerFailed">
+            <WouldAPlannerRecoveryHelp error_code="{compute_path_error_code}"/>
+            <Inverter>
+              <GoalImpossible goal="{goal}" tolerance="0.3" margin="0.2"/>
+            </Inverter>
+            <RoundRobin name="PlannerRecoveryActions">
+              <Sequence name="ClearingActions-Planner">
+                <ClearEntireCostmap name="ClearLocalCostmap-Planner" service_name="local_costmap/clear_entirely_local_costmap"/>
+                <ClearEntireCostmap name="ClearGlobalCostmap-Planner" service_name="global_costmap/clear_entirely_global_costmap"/>
+              </Sequence>
+              <ForgetBlockedMemory/>
+              <Wait name="WaitForItToMove" wait_duration="5.0"/>
+              <Spin name="Spin-Planner" spin_dist="1.57" error_code_id="{spin_error_code}"/>
+              <BackUp name="BackUp-Planner" backup_dist="0.30" backup_speed="0.15" error_code_id="{backup_code_id}"/>
+            </RoundRobin>
+          </Sequence>
+          <Sequence name="ControllerFailed">
+            <!-- An old controller error must not start these moves after a planner failure. -->
+            <Inverter>
+              <WouldAPlannerRecoveryHelp name="PlannerWasFine" error_code="{compute_path_error_code}"/>
+            </Inverter>
+            <WouldAControllerRecoveryHelp error_code="{follow_path_error_code}"/>
+            <RoundRobin name="ControllerRecoveryActions">
+              <Sequence name="ClearingActions-Controller">
+                <ClearEntireCostmap name="ClearLocalCostmap-Controller" service_name="local_costmap/clear_entirely_local_costmap"/>
+                <ClearEntireCostmap name="ClearGlobalCostmap-Controller" service_name="global_costmap/clear_entirely_global_costmap"/>
+              </Sequence>
+              <Spin name="Spin-Controller" spin_dist="1.57" error_code_id="{spin_error_code}"/>
+              <Wait name="Wait-Controller" wait_duration="5.0"/>
+              <BackUp name="BackUp-Controller" backup_dist="0.30" backup_speed="0.15" error_code_id="{backup_code_id}"/>
+            </RoundRobin>
+          </Sequence>
+        </Fallback>
+      </ReactiveFallback>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>
