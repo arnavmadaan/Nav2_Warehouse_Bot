@@ -1,18 +1,12 @@
 # Running AMR-0 locally
 
-Every command runs from the project folder:
+Every command runs from the project folder.
 
-```bash
-cd ~/Projects/Robotics/Nav2_Warehouse_Bot
-```
+## 1. Get ROS
 
-## 1. Enter the ROS box
-
-```bash
-distrobox enter nav2-amr
-```
-
-Everything below runs inside the box.
+You need Ubuntu 24.04 with ROS 2 Jazzy; a container such as distrobox works. The packages to
+install are listed in the [README](README.md#run-it). To try it without installing ROS, go to
+step 6.
 
 ## 2. Set up the terminal (every new terminal)
 
@@ -92,7 +86,7 @@ python3 tools/tests/stale_memory_test.py --arm bt   # or --arm stock, to compare
 
 ## 6. Docker (no ROS install needed)
 
-Run these on the normal machine, outside the box:
+Run these on the normal machine, not inside a ROS container:
 
 ```bash
 docker build -f docker/Dockerfile -t amr0 .   # builds and runs all unit tests

@@ -69,4 +69,3 @@ map costs nothing that matters.
 
 - `media/05_missions_side_by_side_8x.mp4`: all ten missions, RViz beside the top view, 8x speed
 - `media/amr0_missions.gif`: the first missions from above, for the README
-- `media/footage/05_missions_{rviz,topdown}.mp4`: full length (15 min)

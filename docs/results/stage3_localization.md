@@ -26,4 +26,4 @@
 - In the first run, the wheels+IMU estimate drifted 9.6 m after the slip test. This didn't happen again in two reruns (it stayed at ~1.1 m), so the cause was not confirmed. Most likely the robot was driven into the wall a second time while AMCL was still wrong.
 
 ## Footage
-`media/03_lost_robot_side_by_side_2x.mp4` (preview). Full length in `media/footage/03_localization_*.mp4`.
+`media/03_lost_robot_side_by_side_2x.mp4`.

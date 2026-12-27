@@ -67,4 +67,3 @@ Run 2 per goal ([csv](stage4_goals_filmed.csv)):
 ## Footage
 
 - `media/04_navigation_side_by_side_3x.mp4`: RViz (costmaps and plan) beside the top view, 3x speed
-- `media/footage/04_navigation_rviz.mp4`, `media/footage/04_navigation_topdown.mp4`: full length
